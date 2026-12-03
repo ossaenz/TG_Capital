@@ -743,3 +743,5 @@
     /* Hide page-specific elements */
     .rpt-no-print { display:none !important; }
   }
+.date-preset { padding: 5px 6px; font-size: 11px; background: var(--bg3); border: 1px solid var(--border); border-radius: 3px; color: var(--text0); max-width: 120px; }
+@media (max-width: 639px) { .date-preset { min-height: 36px; font-size: 13px; } }

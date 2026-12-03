@@ -509,8 +509,10 @@ function detectWashSales(txnsToCheck) {
   // view doesn't mistake an open leg it can't see for a loss.
   const { closedTrades } = buildPositions();
   const netByCloseTxn = new Map();
+  const tradeByCloseTxn = new Map();
   for (const ct of closedTrades) {
     if (!ct.closeTxn) continue;
+    if (!tradeByCloseTxn.has(ct.closeTxn.id)) tradeByCloseTxn.set(ct.closeTxn.id, ct);
     // Assignment / called-away convert the option into a stock position instead of
     // realizing a securities loss, so they aren't wash-sale loss events.
     if (ct.via === 'assigned' || ct.via === 'exercised') continue;
@@ -523,6 +525,8 @@ function detectWashSales(txnsToCheck) {
   for (const loss of losses) {
     const lossDate = new Date(loss.date);
     const lossUnderlying = loss.underlying || loss.symbol;
+    const lossTrade = tradeByCloseTxn.get(loss.id);
+    const lossIsStock = lossTrade && lossTrade.instrument !== 'option';
 
     // Find repurchases (STO or Buy of same underlying) within 30 days
     const repurchases = sorted.filter(t => {
@@ -533,7 +537,13 @@ function detectWashSales(txnsToCheck) {
       const tUnderlying = t.underlying || t.symbol;
       if (tUnderlying !== lossUnderlying) return false;
       // Must be an opening or buy transaction
-      return ['Sell to Open', 'Buy', 'Buy to Open'].includes(t.action);
+      if (!['Sell to Open', 'Buy', 'Buy to Open'].includes(t.action)) return false;
+      // The opening leg of the losing trade itself is not a replacement.
+      if (lossTrade && t.symbol === loss.symbol && t.date === lossTrade.openDate) return false;
+      // A stock loss is only replaced by acquiring (or an option/obligation to acquire) the
+      // stock; a short call is an obligation to SELL, so it never triggers the rule.
+      if (lossIsStock && t.action === 'Sell to Open' && t.optionType !== 'put') return false;
+      return true;
     });
 
     for (const rep of repurchases) {
