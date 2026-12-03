@@ -1320,8 +1320,37 @@
     <div class="tbl-wrap" style="max-height:260px;overflow-y:auto;"><table id="unmatchedTable">
       <thead><tr>
         <th>Date</th><th>Symbol</th><th>Underlying</th><th>Action</th>
-        <th class="r">Qty</th><th class="r">Close Amount</th><th>Why Excluded</th>
+        <th class="r">Qty</th><th class="r">Close Amount</th><th>Why Excluded</th><th></th>
       </tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <form id="openingForm" onsubmit="return saveOpeningPosition(event)" class="opening-form">
+      <div class="opening-title">Add opening position (fills the missing open leg so the close above is counted)</div>
+      <label>Open action
+        <select id="opAction"><option>Sell to Open</option><option>Buy to Open</option><option>Buy</option></select></label>
+      <label>Symbol <small>(option: SPY 04/09/2026 640.00 P · stock: SPY)</small>
+        <input id="opSymbol" required></label>
+      <label>Qty <small>(contracts or shares)</small><input id="opQty" type="number" min="0" step="any" required></label>
+      <label>Price <small>(per share / per contract)</small><input id="opPrice" type="number" min="0" step="any" required></label>
+      <label>Date acquired <small>(sets ST/LT)</small><input id="opDate" type="date" required></label>
+      <label>Fees<input id="opFees" type="number" min="0" step="any" value="0"></label>
+      <button class="btn btn-sm" type="submit">Add opening position</button>
+      <span id="opMsg" class="opening-msg"></span>
+    </form>
+  </div>
+
+  <div class="card" id="eventsCard" style="margin-bottom:16px;display:none;">
+    <div class="card-header">
+      <span class="card-title">Corporate Actions &amp; Transfers</span>
+      <span id="eventsCount" style="font-family:var(--mono);font-size:12px;color:var(--text2)"></span>
+    </div>
+    <div style="padding:10px 16px;font-size:12px;color:var(--text2);line-height:1.6;border-bottom:1px solid var(--border);">
+      Reverse splits and option reorganizations are applied to your lots automatically. Rows marked
+      <strong style="color:var(--text1)">Needs review</strong> (ACAT transfers, bankruptcies, rights) are not applied —
+      if they affect a position, add an opening position above.
+    </div>
+    <div class="tbl-wrap" style="max-height:260px;overflow-y:auto;"><table id="eventsTable">
+      <thead><tr><th>Date</th><th>Action</th><th>Symbol</th><th>Status</th><th>Detail</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </div>
@@ -1602,7 +1631,17 @@
   <button class="nav-btn" onclick="showView('trades')"><span class="nav-ico">≣</span>Trades</button>
   <button class="nav-btn" onclick="showView('journal')"><span class="nav-ico">✎</span>Journal</button>
   <button class="nav-btn" onclick="showView('import')"><span class="nav-ico">⬆</span>Import</button>
+  <button class="nav-btn" id="moreBtn" onclick="toggleMoreMenu()"><span class="nav-ico">☰</span>More</button>
 </nav>
+<div class="more-sheet" id="moreSheet" onclick="toggleMoreMenu(false)">
+  <button class="nav-btn" onclick="showView('positions')"><span class="nav-ico">◫</span>Open Positions</button>
+  <button class="nav-btn" onclick="showView('closed')"><span class="nav-ico">▤</span>Closed Trades</button>
+  <button class="nav-btn" onclick="showView('reports')"><span class="nav-ico">▣</span>Reports</button>
+  <button class="nav-btn" onclick="showView('washsales')"><span class="nav-ico">⚠</span>Wash Sales</button>
+  <button class="nav-btn" onclick="showView('journal-report')"><span class="nav-ico">❏</span>Journal Report</button>
+  <button class="nav-btn" onclick="showView('audit')"><span class="nav-ico">⌖</span>Audit Trail</button>
+  <button class="nav-btn" onclick="showView('fields')"><span class="nav-ico">⊞</span>Field Matrix</button>
+</div>
 
 </div><!-- /app -->
 
