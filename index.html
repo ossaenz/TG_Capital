@@ -9,13 +9,13 @@
 <link rel="icon" type="image/svg+xml" href="logos/favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="logos/apple-touch-icon.png">
 <link rel="manifest" href="logos/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/layout.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/charts.css">
+<link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
 <div class="app">
@@ -30,6 +30,7 @@
     <div class="sidebar-section">Overview</div>
     <button class="nav-btn active" data-label="Dashboard" onclick="showView('dashboard')"><span class="nav-ico">▦</span><span class="nav-label">Dashboard</span></button>
     <button class="nav-btn" data-label="Performance" onclick="showView('performance')"><span class="nav-ico">▲</span><span class="nav-label">Performance</span></button>
+    <button class="nav-btn" data-label="Analytics" onclick="showView('analytics')"><span class="nav-ico">◈</span><span class="nav-label">Analytics</span></button>
 
     <div class="sidebar-section">Positions</div>
     <button class="nav-btn" data-label="Open Positions" onclick="showView('positions')"><span class="nav-ico">◫</span><span class="nav-label">Open Positions</span></button>
@@ -253,6 +254,30 @@
           <div class="dash-kpi-sub" id="kpi-total-trades-sub">Closed in range</div>
         </div>
 
+        <div class="dash-kpi accent-green" data-tip="What an average trade is worth: win rate × avg win + loss rate × avg loss. Equals net P&L ÷ number of trades.">
+          <div class="dash-kpi-label">Expectancy</div>
+          <div class="dash-kpi-value" id="kpi-expectancy">—</div>
+          <div class="dash-kpi-sub" id="kpi-expectancy-sub">—</div>
+        </div>
+
+        <div class="dash-kpi accent-red" data-tip="Largest drop from a peak in cumulative realized P&L to a later low. Realized P&L only — not account value.">
+          <div class="dash-kpi-label">Max Drawdown</div>
+          <div class="dash-kpi-value" id="kpi-maxdd">—</div>
+          <div class="dash-kpi-sub" id="kpi-maxdd-sub">—</div>
+        </div>
+
+        <div class="dash-kpi accent-amber">
+          <div class="dash-kpi-label">Payoff Ratio</div>
+          <div class="dash-kpi-value" id="kpi-payoff">—</div>
+          <div class="dash-kpi-sub" id="kpi-payoff-sub">—</div>
+        </div>
+
+        <div class="dash-kpi accent-purple">
+          <div class="dash-kpi-label">Streaks</div>
+          <div class="dash-kpi-value" id="kpi-streak">—</div>
+          <div class="dash-kpi-sub" id="kpi-streak-sub">—</div>
+        </div>
+
       </div>
     </div>
   </details>
@@ -319,7 +344,7 @@
   </details>
 
   <!-- ── Collapsible: Charts ───────────────────────────── -->
-  <details class="dash-panel" id="chartsPanel">
+  <details class="dash-panel" id="chartsPanel" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Charts</span>
       <span class="dash-panel-meta" id="pnlChartSub">Cumulative P&amp;L · By symbol · By type</span>
@@ -383,6 +408,92 @@
     </div>
   </details>
 
+</div>
+
+<!-- ===== ANALYTICS ===== -->
+<div class="view" id="view-analytics">
+  <div class="an-filterbar" role="group" aria-label="Analytics filters">
+    <div class="field"><label for="anYearSelect">Year</label>
+      <select id="anYearSelect" onchange="onAnalyticsFilter('year')"><option value="">All years</option></select></div>
+    <div class="field"><label for="anDateStart">From</label>
+      <input type="date" id="anDateStart" onchange="onAnalyticsFilter('dates')"></div>
+    <div class="field"><label for="anDateEnd">To</label>
+      <input type="date" id="anDateEnd" onchange="onAnalyticsFilter('dates')"></div>
+    <div class="field"><span class="field-label" id="anInstLbl">Instruments</span>
+      <div class="seg-ctrl" id="anInstSeg" role="group" aria-labelledby="anInstLbl">
+        <button type="button" class="active" aria-pressed="true" onclick="setAnInst('options', this)">Options only</button>
+        <button type="button" aria-pressed="false" onclick="setAnInst('all', this)">All instruments</button>
+      </div></div>
+    <button class="btn btn-sm btn-ghost" type="button" onclick="resetAnalyticsFilter()">Reset</button>
+  </div>
+
+  <div id="anEmpty" class="card" hidden>
+    <div class="empty-state">
+      <div class="es-ico" aria-hidden="true">◈</div>
+      <div class="es-title">No closed trades yet</div>
+      <div class="es-sub">Import a Schwab transaction export and your equity curve, drawdown, strategy breakdown and P&amp;L calendar will appear here.</div>
+      <button class="btn btn-primary" type="button" onclick="showView('import')">Import data</button>
+    </div>
+  </div>
+
+  <div id="anBody">
+    <div class="stat-strip" id="anStats" aria-live="polite"></div>
+
+    <div class="an-grid">
+      <div class="card span-2">
+        <div class="an-card-head"><span class="an-card-title">Equity curve · cumulative realized P&amp;L</span></div>
+        <div class="an-card-body"><div class="chart-box tall"><canvas id="anEquityCanvas" role="img" aria-label="Equity curve"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="an-card-head"><span class="an-card-title">Drawdown from peak</span></div>
+        <div class="an-card-body"><div class="chart-box"><canvas id="anDdCanvas" role="img" aria-label="Drawdown from peak realized P&amp;L"></canvas></div>
+          <div class="an-note">Realized-P&amp;L drawdown: distance below the highest cumulative P&amp;L reached so far. Not account-value drawdown.</div></div>
+      </div>
+
+      <div class="card">
+        <div class="an-card-head"><span class="an-card-title">P&amp;L by period</span>
+          <div class="seg-ctrl" id="anPeriodSeg" role="group" aria-label="Period">
+            <button type="button" data-v="day" aria-pressed="false" onclick="setAnPeriod('day')">Day</button>
+            <button type="button" data-v="week" class="active" aria-pressed="true" onclick="setAnPeriod('week')">Week</button>
+            <button type="button" data-v="month" aria-pressed="false" onclick="setAnPeriod('month')">Month</button>
+          </div></div>
+        <div class="an-card-body"><div class="chart-box"><canvas id="anPeriodCanvas" role="img" aria-label="P&amp;L by period"></canvas></div><div class="an-note" id="anPeriodNote"></div></div>
+      </div>
+
+      <div class="card span-2">
+        <div class="an-card-head"><span class="an-card-title">Performance breakdown</span></div>
+        <div class="tabs" id="anBreakTabs" role="tablist" aria-label="Breakdown by">
+          <button class="tab" role="tab" data-v="ticker" aria-selected="true" onclick="setAnTab('ticker')">Ticker</button>
+          <button class="tab" role="tab" data-v="strategy" aria-selected="false" onclick="setAnTab('strategy')">Strategy</button>
+          <button class="tab" role="tab" data-v="how" aria-selected="false" onclick="setAnTab('how')">How closed</button>
+          <button class="tab" role="tab" data-v="weekday" aria-selected="false" onclick="setAnTab('weekday')">Weekday</button>
+        </div>
+        <div class="an-card-body"><div class="chart-box"><canvas id="anBreakCanvas" role="img" aria-label="P&amp;L breakdown chart"></canvas></div><div class="an-note" id="anBreakNote"></div></div>
+        <div class="tbl-wrap"><table id="anBreakTable"><thead></thead><tbody></tbody></table></div>
+        <div id="anBreakPager"></div>
+      </div>
+
+      <div class="card span-2">
+        <div class="an-card-head"><span class="an-card-title">Daily P&amp;L calendar</span>
+          <span class="an-note" style="margin:0">Shows all dates (ignores the range filter). Click a day for its trades.</span></div>
+        <div class="an-card-body">
+          <div class="cal-head">
+            <div class="cal-nav">
+              <button class="btn btn-sm btn-ghost" type="button" onclick="calStep(-1)" aria-label="Previous month">‹</button>
+              <span class="cal-title" id="calTitle" aria-live="polite"></span>
+              <button class="btn btn-sm btn-ghost" type="button" onclick="calStep(1)" aria-label="Next month">›</button>
+              <button class="btn btn-sm btn-ghost" type="button" onclick="calToday()">Today</button>
+            </div>
+            <div class="cal-sum" id="calSummary"></div>
+          </div>
+          <div class="cal-grid" id="calGrid" role="grid" aria-label="Daily P&amp;L calendar"></div>
+          <div class="cal-weeks-m" id="calWeeksM"></div>
+          <div class="cal-detail" id="calDetail" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- ===== PERFORMANCE ===== -->
@@ -449,7 +560,7 @@
         <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Symbol</label>
         <input type="text" id="perfSymfilter" placeholder="e.g. SPY" style="width:80px;padding:6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
       </div>
-      <button class="btn btn-sm" onclick="applyPerformanceFilter()" style="align-self:flex-end;background:var(--accent);color:#fff;border:none;">Apply</button>
+      <button class="btn btn-sm" onclick="applyPerformanceFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
       <button class="btn btn-sm" onclick="resetPerformanceFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
       <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text2);" id="perfFilterLabel">All filters active</span>
     </div>
@@ -514,7 +625,7 @@
       <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">End</label>
       <input type="date" id="closedDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
     </div>
-    <button class="btn btn-sm" onclick="applyClosedFilter()" style="align-self:flex-end;background:var(--accent);color:#fff;border:none;">Apply</button>
+    <button class="btn btn-sm" onclick="applyClosedFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
     <button class="btn btn-sm" onclick="resetClosedFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
     <span id="closedFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:10px;color:var(--text2);margin-left:4px;"></span>
   </div>
@@ -532,7 +643,12 @@
           <button class="filter-btn" onclick="filterClosed('wins',this)">Wins</button>
           <button class="filter-btn" onclick="filterClosed('losses',this)">Losses</button>
         </div>
-        <input type="text" id="closedSearch" placeholder="Filter symbol..." style="width:160px;" oninput="renderClosedPositions()">
+        <input type="search" id="closedSearch" placeholder="Filter symbol…" aria-label="Filter closed trades by symbol" style="width:160px;" oninput="onClosedSearch()">
+        <select id="closedSort" aria-label="Sort closed trades" onchange="onClosedSortChange()">
+          <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+          <option value="best">Best P&amp;L</option><option value="worst">Worst P&amp;L</option><option value="symbol">Symbol A–Z</option>
+        </select>
+        <button class="btn btn-sm" type="button" onclick="exportClosedCSV()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download matching closed trades as CSV">⬇ CSV</button>
       </div>
     </div>
     <div class="tbl-wrap"><table id="closedTable">
@@ -549,6 +665,7 @@
       </tr></thead>
       <tbody><tr class="empty-row"><td colspan="9">No closed positions. Import trades to populate.</td></tr></tbody>
     </table></div>
+    <div id="closedPager"></div>
     <div id="closedTableFooter" style="padding:10px 16px;background:var(--bg2);border-top:1px solid var(--border);display:flex;gap:24px;font-family:var(--mono);font-size:12px;"></div>
   </div>
 </div>
@@ -586,7 +703,7 @@
       <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Opened To</label>
       <input type="date" id="openDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
     </div>
-    <button class="btn btn-sm" onclick="applyOpenFilter()" style="align-self:flex-end;background:var(--accent);color:#fff;border:none;">Apply</button>
+    <button class="btn btn-sm" onclick="applyOpenFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
     <button class="btn btn-sm" onclick="resetOpenFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
     <span id="openFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:10px;color:var(--text2);margin-left:4px;"></span>
   </div>
@@ -632,33 +749,32 @@
       <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">End</label>
       <input type="date" id="tradeDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
     </div>
-    <button class="btn btn-sm" onclick="applyTradeFilter()" style="align-self:flex-end;background:var(--accent);color:#fff;border:none;">Apply</button>
+    <button class="btn btn-sm" onclick="applyTradeFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
     <button class="btn btn-sm" onclick="resetTradeFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
     <span id="tradeFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:10px;color:var(--text2);margin-left:4px;"></span>
   </div>
   <div class="card">
     <div class="card-header">
-      <span class="card-title">All Transactions</span>
+      <span class="card-title">All Transactions <span class="count-chip" id="tradeCount"></span></span>
       <div class="tbl-toolbar">
-        <input type="text" id="tradeSearch" placeholder="Search symbol, action..." style="width:200px;" oninput="renderTradeTable()">
-        <select id="tradeActionFilter" onchange="renderTradeTable()">
+        <input type="search" id="tradeSearch" placeholder="Search symbol, action, notes…" aria-label="Search transactions" style="width:220px;" oninput="onTradeSearch()">
+        <select id="tradeActionFilter" aria-label="Filter by action" onchange="onTradeFilterChange()">
           <option value="">All Actions</option>
           <option>Sell to Open</option><option>Buy to Close</option>
           <option>Buy to Open</option><option>Sell to Close</option>
           <option>Buy</option><option>Sell</option>
-          <option>Assigned</option><option>Expired</option>
+          <option>Assigned</option><option>Expired</option><option>Exercised</option>
           <option>Cash Dividend</option>
         </select>
+        <button class="btn btn-sm btn-primary" type="button" onclick="openManualTrade()">+ Add Trade</button>
+        <button class="btn btn-sm" type="button" onclick="exportTradeLogCSV()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download the filtered rows as CSV">⬇ CSV</button>
       </div>
     </div>
     <div class="tbl-wrap"><table id="tradesTable">
-      <thead><tr>
-        <th>Date</th><th>Action</th><th>Symbol</th><th>Inst</th><th>Type</th>
-        <th class="r">Qty</th><th class="r">Price</th><th class="r">Fees</th><th class="r">Amount</th>
-        <th>Wash?</th>
-      </tr></thead>
+      <thead></thead>
       <tbody><tr class="empty-row"><td colspan="10">No trades loaded.</td></tr></tbody>
     </table></div>
+    <div id="tradePager"></div>
   </div>
 </div>
 
@@ -1212,7 +1328,7 @@
           <div>
             <div style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;">Google Drive</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="btn btn-sm" id="btnDriveConnect" onclick="connectGoogleDrive()" style="background:var(--accent-dim);color:#a8c8f8;border:1px solid var(--accent);" title="Sign in and link your Google Drive appDataFolder">☁ Connect Drive</button>
+              <button class="btn btn-sm" id="btnDriveConnect" onclick="connectGoogleDrive()" style="background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent);" title="Sign in and link your Google Drive appDataFolder">☁ Connect Drive</button>
               <button class="btn btn-sm" id="btnDriveAuto" onclick="toggleAutoDriveConnect()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Auto-connect to Drive on startup">Auto-connect: ON</button>
               <button class="btn btn-sm" id="btnDriveSave" onclick="syncToGoogleDrive('manual')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Upload current data to Drive now">☁↑ Push to Drive</button>
               <button class="btn btn-sm" id="btnDriveSync" onclick="syncFromGoogleDrive()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download latest data from Drive">☁↓ Pull from Drive</button>
@@ -1244,6 +1360,39 @@
             <span style="color:var(--accent);font-family:var(--mono);">③</span> After each import: data auto-saves to the active backend.
           </div>
 
+        </div>
+      </div>
+
+      <div class="section-title">Manual trades</div>
+      <div class="card" style="margin-bottom:16px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="field-hint">Trades you enter by hand become real ledger entries, so every report and chart includes them.</span>
+          <button class="btn btn-primary btn-sm" type="button" onclick="openManualTrade()">+ Add Trade</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Action</th><th>Status</th><th class="r"></th></tr></thead><tbody id="manualTradeList"></tbody></table></div>
+      </div>
+
+      <!-- ── Backup & Restore ───────────────────────── -->
+      <div class="section-title">Backup &amp; Restore</div>
+      <div class="card" style="margin-bottom:16px;padding:16px;">
+        <div class="backup-grid">
+          <div class="backup-box">
+            <h4>Download a backup</h4>
+            <p>One JSON file with every transaction, journal entry (notes, strategy tags, screenshots) and import batch. Keep a copy somewhere outside this browser.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" type="button" onclick="downloadBackup()">⬇ Backup (.json)</button>
+              <button class="btn btn-sm btn-ghost" type="button" onclick="downloadLedgerCSV()" title="Flat CSV of all transactions, for spreadsheets">⬇ Ledger (.csv)</button>
+            </div>
+            <div class="field-hint" id="backupStatus" aria-live="polite"></div>
+          </div>
+          <div class="backup-box">
+            <h4>Restore from a backup</h4>
+            <p>Pick a backup file to preview what it contains. You choose <strong>Merge</strong> (adds what’s missing, keeps the newest notes) or <strong>Replace</strong>. A snapshot is taken first.</p>
+            <div>
+              <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none" onchange="onBackupFileChosen(event)">
+              <button class="btn btn-sm btn-ghost" type="button" onclick="document.getElementById('backupFileInput').click()">⬆ Choose backup file…</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1302,7 +1451,7 @@
       <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Search</label>
       <input type="text" id="auditSearch" placeholder="Search symbol, action..." style="padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderAudit()">
     </div>
-    <button class="btn btn-sm" id="auditDeleteBtn" onclick="deleteSelectedBatch()" style="align-self:flex-end;background:var(--red);color:#fff;border:none;display:none;">Delete Batch</button>
+    <button class="btn btn-sm" id="auditDeleteBtn" onclick="deleteSelectedBatch()" style="align-self:flex-end;background:var(--red);color:var(--c-page);border:none;display:none;">Delete Batch</button>
   </div>
 
   <div class="card" id="unmatchedCard" style="margin-bottom:16px;display:none;">
@@ -1320,8 +1469,37 @@
     <div class="tbl-wrap" style="max-height:260px;overflow-y:auto;"><table id="unmatchedTable">
       <thead><tr>
         <th>Date</th><th>Symbol</th><th>Underlying</th><th>Action</th>
-        <th class="r">Qty</th><th class="r">Close Amount</th><th>Why Excluded</th>
+        <th class="r">Qty</th><th class="r">Close Amount</th><th>Why Excluded</th><th></th>
       </tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <form id="openingForm" onsubmit="return saveOpeningPosition(event)" class="opening-form">
+      <div class="opening-title">Add opening position (fills the missing open leg so the close above is counted)</div>
+      <label>Open action
+        <select id="opAction"><option>Sell to Open</option><option>Buy to Open</option><option>Buy</option></select></label>
+      <label>Symbol <small>(option: SPY 04/09/2026 640.00 P · stock: SPY)</small>
+        <input id="opSymbol" required></label>
+      <label>Qty <small>(contracts or shares)</small><input id="opQty" type="number" min="0" step="any" required></label>
+      <label>Price <small>(per share / per contract)</small><input id="opPrice" type="number" min="0" step="any" required></label>
+      <label>Date acquired <small>(sets ST/LT)</small><input id="opDate" type="date" required></label>
+      <label>Fees<input id="opFees" type="number" min="0" step="any" value="0"></label>
+      <button class="btn btn-sm" type="submit">Add opening position</button>
+      <span id="opMsg" class="opening-msg"></span>
+    </form>
+  </div>
+
+  <div class="card" id="eventsCard" style="margin-bottom:16px;display:none;">
+    <div class="card-header">
+      <span class="card-title">Corporate Actions &amp; Transfers</span>
+      <span id="eventsCount" style="font-family:var(--mono);font-size:12px;color:var(--text2)"></span>
+    </div>
+    <div style="padding:10px 16px;font-size:12px;color:var(--text2);line-height:1.6;border-bottom:1px solid var(--border);">
+      Reverse splits and option reorganizations are applied to your lots automatically. Rows marked
+      <strong style="color:var(--text1)">Needs review</strong> (ACAT transfers, bankruptcies, rights) are not applied —
+      if they affect a position, add an opening position above.
+    </div>
+    <div class="tbl-wrap" style="max-height:260px;overflow-y:auto;"><table id="eventsTable">
+      <thead><tr><th>Date</th><th>Action</th><th>Symbol</th><th>Status</th><th>Detail</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </div>
@@ -1602,9 +1780,71 @@
   <button class="nav-btn" onclick="showView('trades')"><span class="nav-ico">≣</span>Trades</button>
   <button class="nav-btn" onclick="showView('journal')"><span class="nav-ico">✎</span>Journal</button>
   <button class="nav-btn" onclick="showView('import')"><span class="nav-ico">⬆</span>Import</button>
+  <button class="nav-btn" id="moreBtn" onclick="toggleMoreMenu()"><span class="nav-ico">☰</span>More</button>
 </nav>
+<div class="more-sheet" id="moreSheet" onclick="toggleMoreMenu(false)">
+  <button class="nav-btn" onclick="showView('analytics')"><span class="nav-ico">◈</span>Analytics</button>
+  <button class="nav-btn" onclick="showView('positions')"><span class="nav-ico">◫</span>Open Positions</button>
+  <button class="nav-btn" onclick="showView('closed')"><span class="nav-ico">▤</span>Closed Trades</button>
+  <button class="nav-btn" onclick="showView('reports')"><span class="nav-ico">▣</span>Reports</button>
+  <button class="nav-btn" onclick="showView('washsales')"><span class="nav-ico">⚠</span>Wash Sales</button>
+  <button class="nav-btn" onclick="showView('journal-report')"><span class="nav-ico">❏</span>Journal Report</button>
+  <button class="nav-btn" onclick="showView('audit')"><span class="nav-ico">⌖</span>Audit Trail</button>
+  <button class="nav-btn" onclick="showView('fields')"><span class="nav-ico">⊞</span>Field Matrix</button>
+</div>
 
 </div><!-- /app -->
+
+<!-- Manual trade modal -->
+<div id="manualTradeModal" class="ui-modal" hidden aria-labelledby="mtTitle">
+  <form class="ui-modal-box" id="manualTradeForm" onsubmit="return saveManualTrade(event)" novalidate>
+    <div class="ui-modal-head"><h2 class="ui-modal-title" id="mtTitle">Add trade</h2><button class="icon-btn" type="button" onclick="closeModal('manualTradeModal')" aria-label="Close">✕</button></div>
+    <div class="ui-modal-body">
+      <div class="form-grid">
+        <div class="field"><label for="mt_inst">Instrument</label><select id="mt_inst" onchange="mtSync()"><option value="stock">Stock / ETF</option><option value="option">Option</option></select></div>
+        <div class="field"><label for="mt_ticker">Ticker</label><input id="mt_ticker" type="text" autocapitalize="characters" autocomplete="off" maxlength="10" placeholder="SPY"></div>
+        <div class="field" data-opt><label for="mt_side">Side</label><select id="mt_side"><option value="short">Short (sell to open)</option><option value="long">Long (buy to open)</option></select></div>
+        <div class="field" data-opt><label for="mt_optType">Type</label><select id="mt_optType"><option value="put">Put</option><option value="call">Call</option></select></div>
+        <div class="field" data-opt><label for="mt_strike">Strike</label><input id="mt_strike" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div class="field" data-opt><label for="mt_expiry">Expiration</label><input id="mt_expiry" type="date"></div>
+        <div class="field"><label for="mt_qty" id="mt_qtyLabel">Shares</label><input id="mt_qty" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div class="field"><label for="mt_status">Status</label><select id="mt_status" onchange="mtSync()"><option value="closed">Closed (exit)</option><option value="expired">Expired worthless</option><option value="open">Still open</option></select></div>
+        <div class="field"><label for="mt_entryDate">Entry date</label><input id="mt_entryDate" type="date"></div>
+        <div class="field"><label for="mt_entryPrice">Entry price</label><input id="mt_entryPrice" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div class="field"><label for="mt_entryFees">Entry fees ($)</label><input id="mt_entryFees" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></div>
+        <div class="field" data-exit><label for="mt_exitDate">Exit date</label><input id="mt_exitDate" type="date"></div>
+        <div class="field" data-exit><label for="mt_exitPrice">Exit price</label><input id="mt_exitPrice" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div class="field" data-exit><label for="mt_exitFees">Exit fees ($)</label><input id="mt_exitFees" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label for="mt_strategy">Strategy tag</label><select id="mt_strategy" onchange="mtSync()"></select></div>
+        <div class="field"><label for="mt_strategyCustom">Custom strategy</label><input id="mt_strategyCustom" type="text" maxlength="60"></div>
+      </div>
+      <div class="field-hint" id="mt_priceHint" style="margin-top:6px"></div>
+      <div class="field" style="margin-top:12px"><label for="mt_notes">Notes</label><textarea id="mt_notes" rows="3" maxlength="5000"></textarea></div>
+      <div class="field" style="margin-top:12px"><label for="mt_link">Screenshot link (optional)</label><input id="mt_link" type="url" inputmode="url" placeholder="https://…"></div>
+    </div>
+    <div class="ui-modal-foot"><button class="btn btn-ghost" type="button" onclick="closeModal('manualTradeModal')">Cancel</button><button class="btn btn-primary" type="submit" id="mtSave">Add trade</button></div>
+  </form>
+</div>
+
+<!-- Restore preview modal -->
+<div id="restoreModal" class="ui-modal" hidden aria-labelledby="restoreTitle">
+  <div class="ui-modal-box">
+    <div class="ui-modal-head"><h2 class="ui-modal-title" id="restoreTitle">Restore from backup</h2><button class="icon-btn" type="button" onclick="closeModal('restoreModal')" aria-label="Close">✕</button></div>
+    <div class="ui-modal-body">
+      <div id="restoreBody"></div>
+      <fieldset id="restoreModes" style="border:none;margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+        <legend class="field-label" style="margin-bottom:6px">How should it be applied?</legend>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer"><input type="radio" name="restoreMode" id="restoreModeMerge" checked onchange="onRestoreModeChange()"><span><strong>Merge</strong> — add transactions and journal entries I don’t have; on conflicts keep the newest note. Nothing is deleted.</span></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer"><input type="radio" name="restoreMode" id="restoreModeReplace" onchange="onRestoreModeChange()"><span><strong>Replace</strong> — discard what’s loaded now and use exactly this backup.</span></label>
+        <div id="restoreReplaceWarn" hidden class="notice" style="margin:4px 0 0">
+          This replaces everything currently loaded.
+          <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="restoreSafetyFile" checked> Download my current data first (recommended)</label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="ui-modal-foot"><button class="btn btn-ghost" type="button" onclick="closeModal('restoreModal')">Cancel</button><button class="btn btn-primary" type="button" id="restoreGo" onclick="confirmRestore()">Merge into my data</button></div>
+  </div>
+</div>
 
 <!-- Backup/History Modal -->
 <div id="backupModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;">
@@ -1619,21 +1859,27 @@
 
 <!-- ═══════════ SCRIPTS ═══════════ -->
 <!-- Third-party libraries -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="vendor/chart.umd.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 
 <!-- Theme (applies persisted dark/light immediately) -->
 <script src="js/theme.js"></script>
+<script src="js/util.js"></script>
 
-<!-- SheetJS for Excel export -->
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<!-- SheetJS for Excel export (only third-party script left besides Google sign-in; it is a static
+     library fetch and sends none of your data. To self-host it, drop xlsx.full.min.js in /vendor
+     and change this src.) -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 
 <!-- Core modules -->
 <script src="js/storage.js"></script>
 <script src="js/parsing.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/analytics.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/chart-theme.js"></script>
+<script src="js/table.js"></script>
 <script src="js/charts.js"></script>
 
 <!-- View modules -->
@@ -1647,6 +1893,9 @@
 <script src="js/views/advwashsales.js"></script>
 <script src="js/views/audit.js"></script>
 <script src="js/views/import.js"></script>
+<script src="js/views/analytics.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/manual-trade.js"></script>
 
 <!-- Global filter (applies date range across all views) -->
 <script src="js/global-filter.js"></script>
@@ -1669,6 +1918,7 @@ if (FS_SUPPORTED) {
 </script>
 
 <!-- Router + boot (must be last) -->
+<script src="js/date-presets.js"></script>
 <script src="js/main.js"></script>
 
 <!-- Fixed bottom status bar -->

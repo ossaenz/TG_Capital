@@ -215,10 +215,10 @@ function _renderJournalEntries() {
       ? `<div style="margin-top:8px;font-size:11px;color:var(--accent);">🔗 Paired with ${otherLegs.map(l => _legLabel(l).split(' · ').slice(1, 3).join(' ')).join(', ')}</div>`
       : '';
 
-    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;cursor:pointer;transition:all 0.2s;" onclick="openJournalEntry('${entry.id}')" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;cursor:pointer;transition:all 0.2s;" onclick="openJournalEntry(${jsq(entry.id)})" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-family:var(--mono);font-weight:700;font-size:14px;color:var(--accent);">${symbol}</div>
-        ${entry.strategy ? `<div style="background:var(--accent-dim);color:var(--accent);padding:3px 8px;border-radius:3px;font-size:10px;font-weight:700;">${entry.strategy}</div>` : ''}
+        <div style="font-family:var(--mono);font-weight:700;font-size:14px;color:var(--accent);">${esc(symbol)}</div>
+        ${entry.strategy ? `<div style="background:var(--accent-dim);color:var(--accent);padding:3px 8px;border-radius:3px;font-size:10px;font-weight:700;">${esc(entry.strategy)}</div>` : ''}
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--text1);margin-bottom:12px;">
         <div><span style="color:var(--text2);">Date:</span> ${date}</div>
@@ -230,7 +230,7 @@ function _renderJournalEntries() {
         ${amountStr ? `<div><span style="color:var(--text2);">Amount:</span> <span style="color:${amountColor};font-weight:600;">${amountStr}</span></div>` : ''}
       </div>
       <div style="font-size:11px;color:var(--text2);line-height:1.4;max-height:60px;overflow:hidden;text-overflow:ellipsis;">
-        ${entry.notes || '<em style="opacity:0.6;">No notes yet — click to add</em>'}
+        ${entry.notes ? esc(entry.notes) : '<em style="opacity:0.6;">No notes yet — click to add</em>'}
       </div>
       ${pairedHtml}
       ${entry.screenshots && entry.screenshots.length > 0 ? `<div style="margin-top:8px;font-size:11px;color:var(--accent);">📸 ${entry.screenshots.length} screenshot(s)</div>` : ''}
@@ -309,7 +309,7 @@ function renderJournalTrades() {
           <div style="font-size:11px;color:var(--text2);margin-top:2px;">${optDetail}</div>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-          ${strategy ? `<span style="background:var(--accent-dim);color:var(--accent);padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;">${strategy}</span>` : ''}
+          ${strategy ? `<span style="background:var(--accent-dim);color:var(--accent);padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;">${esc(strategy)}</span>` : ''}
           <span style="background:${viaBg};color:${viaColor};padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;">${viaLabel}</span>
         </div>
       </div>
@@ -329,7 +329,7 @@ function renderJournalTrades() {
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:8px;font-size:11px;color:var(--text2);line-height:1.4;max-height:38px;overflow:hidden;">
-        ${notePreview ? notePreview + (noteText.length > 80 ? '…' : '') : '<em style="opacity:0.6;">No notes — click to add</em>'}
+        ${notePreview ? esc(notePreview) + (noteText.length > 80 ? '…' : '') : '<em style="opacity:0.6;">No notes — click to add</em>'}
       </div>
       ${shots > 0 ? `<div style="margin-top:6px;font-size:11px;color:var(--accent);">📸 ${shots} screenshot${shots !== 1 ? 's' : ''}</div>` : ''}
     </div>`;
@@ -427,7 +427,7 @@ function openTradeEntry(idx) {
       <div><span style="color:var(--text2);">Fees:</span> <span style="font-family:var(--mono);">$${(trade.fees||0).toFixed(2)}</span></div>
       <div><span style="color:var(--text2);">Net P&amp;L:</span> <span style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${pnlSign}$${pnl.toFixed(2)}</span></div>
     </div>
-    ${strategy ? `<div style="margin-top:10px;"><span style="background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;">${strategy}</span></div>` : ''}
+    ${strategy ? `<div style="margin-top:10px;"><span style="background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;">${esc(strategy)}</span></div>` : ''}
   `;
 
   // Strategy selector
@@ -532,7 +532,7 @@ function _renderTradeScreenshots() {
   const shots = target?.screenshots || [];
   preview.innerHTML = shots.map((img, idx) => `
     <div style="position:relative;width:80px;height:80px;">
-      <img src="${img}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;border:1px solid var(--border);">
+      <img src="${safeImgSrc(img)}" alt="Screenshot" style="width:100%;height:100%;object-fit:cover;border-radius:4px;border:1px solid var(--border);">
       <button onclick="removeTradeScreenshot(${idx})" style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;border:none;cursor:pointer;font-size:12px;">×</button>
     </div>`).join('');
 }
@@ -635,8 +635,8 @@ function renderJournalEntryPositionSection() {
 
 function _entryPositionRowHtml(candidates, selectedId, rowIdx) {
   const options = candidates.map(c => {
-    const label = `${c.date || '—'} · ${c.action} · qty ${c.quantity} · $${(c.price || 0).toFixed(2)}`;
-    return `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${label}</option>`;
+    const label = esc(`${c.date || '—'} · ${c.action} · qty ${c.quantity} · $${(c.price || 0).toFixed(2)}`);
+    return `<option value="${esc(c.id)}" ${c.id === selectedId ? 'selected' : ''}>${label}</option>`;
   }).join('');
   const removeBtn = rowIdx > 0
     ? `<button onclick="removeJournalEntryPositionRow(${rowIdx})" type="button" title="Remove this entry lot" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:14px;line-height:1;padding:0 4px;">&times;</button>`
@@ -714,9 +714,9 @@ function _renderEntryPositionSummary() {
     const openEntry = db.journalEntries.find(e => e.transactionId === id);
     return `
       <div style="margin-bottom:4px;">
-        <div><span style="color:var(--text2);">Opened:</span> ${openTxn.date} · ${openTxn.action} · qty ${qty} @ $${price.toFixed(2)}</div>
+        <div><span style="color:var(--text2);">Opened:</span> ${esc(openTxn.date)} · ${esc(openTxn.action)} · qty ${qty} @ $${price.toFixed(2)}</div>
         ${openEntry?.notes
-          ? `<div style="font-size:12px;color:var(--text2);">${openEntry.notes.slice(0, 120)}${openEntry.notes.length > 120 ? '…' : ''}</div>`
+          ? `<div style="font-size:12px;color:var(--text2);">${esc(openEntry.notes.slice(0, 120))}${openEntry.notes.length > 120 ? '…' : ''}</div>`
           : ''}
       </div>`;
   }).join('<div style="border-top:1px solid var(--border);margin:4px 0;"></div>');
@@ -852,8 +852,8 @@ function updateJournalSummary() {
     ? ` ${_entryOptionType(e).toUpperCase()} $${Number(e.strike).toFixed(2)}${e.expiry ? ' exp ' + e.expiry : ''}`
     : '';
   const summary = `
-    <div style="margin-bottom:12px;"><strong>${symbol}${strikeExp}</strong></div>
-    <div><strong>Action:</strong> ${e.action}</div>
+    <div style="margin-bottom:12px;"><strong>${esc(symbol)}${esc(strikeExp)}</strong></div>
+    <div><strong>Action:</strong> ${esc(e.action)}</div>
     <div><strong>Quantity:</strong> ${e.quantity}</div>
     <div><strong>Price:</strong> $${(e.price || 0).toFixed(2)}</div>
     <div><strong>Date:</strong> ${e.date}</div>
@@ -874,7 +874,7 @@ function renderJournalScreenshots() {
 
   preview.innerHTML = screenshots.map((img, idx) => `
     <div style="position:relative;width:80px;height:80px;">
-      <img src="${img}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;border:1px solid var(--border);" />
+      <img src="${safeImgSrc(img)}" alt="Screenshot" style="width:100%;height:100%;object-fit:cover;border-radius:4px;border:1px solid var(--border);" />
       <button onclick="removeJournalScreenshot(${idx})" style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;border:none;cursor:pointer;font-size:12px;">×</button>
     </div>
   `).join('');
@@ -1151,7 +1151,7 @@ function renderJournalReport() {
     const notesCount = data.entries.filter(e => e.notes).length;
     const screenshotCount = data.entries.filter(e => e.screenshots && e.screenshots.length > 0).length;
     html += `<tr style="border-bottom:1px solid var(--border);">
-      <td style="padding:12px;"><strong>${strategy}</strong></td>
+      <td style="padding:12px;"><strong>${esc(strategy)}</strong></td>
       <td style="padding:12px;text-align:right;color:var(--accent);font-weight:700;">${data.count}</td>
       <td style="padding:12px;text-align:right;color:var(--text1);">${((notesCount/data.count)*100).toFixed(0)}%</td>
       <td style="padding:12px;text-align:right;color:var(--text1);">${((screenshotCount/data.count)*100).toFixed(0)}%</td>
@@ -1197,7 +1197,7 @@ function renderJournalReport() {
   Object.keys(byAction).sort((a, b) => byAction[b].count - byAction[a].count).forEach(action => {
     const count = byAction[action].count;
     html += `<tr style="border-bottom:1px solid var(--border);">
-      <td style="padding:12px;"><strong>${action}</strong></td>
+      <td style="padding:12px;"><strong>${esc(action)}</strong></td>
       <td style="padding:12px;text-align:right;color:var(--accent);font-weight:700;">${count}</td>
       <td style="padding:12px;text-align:right;color:var(--text1);">${((count/filtered.length)*100).toFixed(1)}%</td>
     </tr>`;
@@ -1226,10 +1226,10 @@ function renderJournalReport() {
     const notePreview = entry.notes ? entry.notes.substring(0, 40) + (entry.notes.length > 40 ? '...' : '') : '';
     html += `<tr style="border-bottom:1px solid var(--border);">
       <td style="padding:10px;color:var(--text1);">${entry.date}</td>
-      <td style="padding:10px;color:var(--accent);font-weight:700;">${ticker}</td>
-      <td style="padding:10px;color:var(--text1);">${strategy}</td>
-      <td style="padding:10px;color:var(--text1);font-size:11px;">${entry.action}</td>
-      <td style="padding:10px;color:var(--text2);font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">${notePreview || '—'}</td>
+      <td style="padding:10px;color:var(--accent);font-weight:700;">${esc(ticker)}</td>
+      <td style="padding:10px;color:var(--text1);">${esc(strategy)}</td>
+      <td style="padding:10px;color:var(--text1);font-size:11px;">${esc(entry.action)}</td>
+      <td style="padding:10px;color:var(--text2);font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">${esc(notePreview) || '—'}</td>
       <td style="padding:10px;">${_jrThumbsHtml(entry)}</td>
     </tr>`;
   });
@@ -1244,7 +1244,7 @@ function _jrThumbsHtml(entry) {
   if (!shots.length) return '<span style="color:var(--text2);">—</span>';
   const id = String(entry.id).replace(/'/g, "\\'");
   return '<div style="display:flex;gap:4px;flex-wrap:wrap;">' + shots.map((img, idx) =>
-    `<img src="${img}" onclick="jrOpenScreenshot('${id}', ${idx})" title="Click to enlarge" style="width:48px;height:36px;object-fit:cover;border-radius:3px;border:1px solid var(--border);cursor:zoom-in;">`
+    `<img src="${safeImgSrc(img)}" alt="Screenshot ${idx + 1}" onclick="jrOpenScreenshot(${jsq(id)}, ${idx})" title="Click to enlarge" style="width:48px;height:36px;object-fit:cover;border-radius:3px;border:1px solid var(--border);cursor:zoom-in;">`
   ).join('') + '</div>';
 }
 

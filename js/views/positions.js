@@ -66,7 +66,47 @@ function updateClosedFilterLabel() {
 }
 
 
+const CLOSED_TBL = 'closedTable';
+tblRegister(CLOSED_TBL, () => renderClosedPositions(), { pageSize: 25 });
+const CLOSED_SORTS = {
+  newest: (a, b) => (b.closeDate || '').localeCompare(a.closeDate || ''),
+  oldest: (a, b) => (a.closeDate || '').localeCompare(b.closeDate || ''),
+  best:   (a, b) => (b.netPnl || 0) - (a.netPnl || 0),
+  worst:  (a, b) => (a.netPnl || 0) - (b.netPnl || 0),
+  symbol: (a, b) => (a.underlying || a.symbol || '').localeCompare(b.underlying || b.symbol || '') || (b.closeDate || '').localeCompare(a.closeDate || ''),
+};
+function sortClosedRows(rows) {
+  const k = document.getElementById('closedSort')?.value || 'newest';
+  return rows.sort(CLOSED_SORTS[k] || CLOSED_SORTS.newest);
+}
+const onClosedSearch = debounce(() => { tblResetPage(CLOSED_TBL); renderClosedPositions(); }, 180);
+function onClosedSortChange() { tblResetPage(CLOSED_TBL); renderClosedPositions(); }
+
+/** CSV of the closed trades currently matching the filters (all pages). */
+function exportClosedCSV() {
+  const { closedTrades } = buildPositions();
+  const search = (document.getElementById('closedSearch').value || '').toLowerCase();
+  const rows = closedTrades.filter(t => t.instrument === 'option').filter(t => {
+    const d = t.closeDate || '';
+    if (closedDateStart && d < closedDateStart) return false;
+    if (closedDateEnd && d > closedDateEnd) return false;
+    if (search && !(t.symbol + ' ' + (t.underlying || '')).toLowerCase().includes(search)) return false;
+    if (closedFilter === 'btc') return t.via === 'closed';
+    if (['expired', 'assigned', 'exercised', 'sold'].includes(closedFilter)) return t.via === closedFilter;
+    if (closedFilter === 'wins') return (t.netPnl || 0) > 0;
+    if (closedFilter === 'losses') return (t.netPnl || 0) < 0;
+    return true;
+  }).sort(CLOSED_SORTS[document.getElementById('closedSort')?.value || 'newest']);
+  if (!rows.length) { toast('Nothing to export — no closed trades match.', 'warn'); return; }
+  downloadText(`tgcapital-closed-trades-${todayISO()}.csv`, toCSV(
+    ['Underlying', 'Contract', 'Type', 'Strike', 'Expiry', 'Qty', 'Open date', 'Close date', 'How closed', 'Premium received', 'Fees', 'Gross P&L', 'Net P&L'],
+    rows.map(t => [t.underlying || '', t.symbol, t.optionType || '', t.strike ?? '', t.expiry || '', t.qty ?? '', t.openDate || '', t.closeDate || '', t.via || '', (t.openCredit ?? 0).toFixed(2), (t.fees ?? 0).toFixed(2), (t.grossPnl ?? 0).toFixed(2), (t.netPnl ?? 0).toFixed(2)])
+  ), 'text/csv');
+  toast(`Exported ${rows.length} closed trades.`, 'ok');
+}
+
 function filterClosed(f, btn) {
+  tblResetPage(CLOSED_TBL);
   closedFilter = f;
   document.querySelectorAll('#view-closed .filter-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
@@ -106,8 +146,8 @@ function renderClosedPositions() {
   document.getElementById('ck-assigned').textContent  = closedTrades.filter(t => t.via === 'assigned').length;
   document.getElementById('ck-exercised').textContent = closedTrades.filter(t => t.via === 'exercised').length;
 
-  // Filter + sort newest first
-  let rows = [...closedTrades].sort((a, b) => (b.closeDate || '').localeCompare(a.closeDate || ''));
+  // Filter + sort (default: newest first; user can pick another order)
+  let rows = [...closedTrades];
   if (search) rows = rows.filter(t => (t.symbol + ' ' + (t.underlying||'')).toLowerCase().includes(search));
   if (closedFilter === 'btc')           rows = rows.filter(t => t.via === 'closed');
   else if (closedFilter === 'expired')  rows = rows.filter(t => t.via === 'expired');
@@ -117,16 +157,21 @@ function renderClosedPositions() {
   else if (closedFilter === 'wins')     rows = rows.filter(t => (t.netPnl || 0) > 0);
   else if (closedFilter === 'losses')   rows = rows.filter(t => (t.netPnl || 0) < 0);
 
+  rows = sortClosedRows(rows);
   const tbody = document.querySelector('#closedTable tbody');
   if (rows.length === 0) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No trades match filter.</td></tr>';
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">' + (allClosed.length
+      ? 'No trades match these filters.'
+      : 'No closed trades yet. <button class="btn btn-sm btn-primary" type="button" onclick="showView(\'import\')">Import a Schwab file</button>') + '</td></tr>';
     document.getElementById('closedTableFooter').innerHTML = '';
+    document.getElementById('closedPager').innerHTML = '';
     return;
   }
+  const pageInfo = tblSlice(rows, CLOSED_TBL);
 
   // Each position = 3 rows: OPEN leg, CLOSE leg, P&L summary
   const html = [];
-  for (const t of rows) {
+  for (const t of pageInfo.rows) {
     const isOpt   = t.instrument === 'option';
     const instBdg = instBadge(t.instrument, t.optionType);
     const netCls  = pnlClass(t.netPnl);
@@ -138,10 +183,10 @@ function renderClosedPositions() {
       const putCall = t.optionType === 'put' ? 'PUT' : 'CALL';
       const strikeStr = t.strike != null ? '$' + t.strike.toFixed(2) : '';
       const expiryStr = t.expiry || '';
-      contractLabel = `<span style="font-family:var(--mono);font-weight:700;font-size:13px">${t.underlying}</span>
+      contractLabel = `<span style="font-family:var(--mono);font-weight:700;font-size:13px">${esc(t.underlying)}</span>
         <span style="color:var(--text2);font-size:11px;margin-left:6px">${putCall} ${strikeStr} exp ${expiryStr}</span>`;
     } else {
-      contractLabel = `<span style="font-family:var(--mono);font-weight:700;font-size:13px">${t.symbol}</span>`;
+      contractLabel = `<span style="font-family:var(--mono);font-weight:700;font-size:13px">${esc(t.symbol)}</span>`;
     }
 
     // ── OPEN LEG row ──
@@ -249,13 +294,14 @@ function renderClosedPositions() {
   }
 
   tbody.innerHTML = html.join('');
+  document.getElementById('closedPager').innerHTML = tblPager(CLOSED_TBL, pageInfo, 'trades');
 
   // Footer totals
   const fGross = rows.reduce((s, r) => s + (r.grossPnl || 0), 0);
   const fFees  = rows.reduce((s, r) => s + (r.fees  || 0), 0);
   const fNet   = rows.reduce((s, r) => s + (r.netPnl || 0), 0);
   document.getElementById('closedTableFooter').innerHTML =
-    `<span style="color:var(--text2)">${rows.length} positions shown</span>` +
+    `<span style="color:var(--text2)">${rows.length} positions match (totals cover all pages)</span>` +
     `<span style="margin-left:auto;color:var(--text2)">Gross: <span class="pos ${pnlClass(fGross)}">${fmt$(fGross)}</span></span>` +
     `<span style="color:var(--text2)">Fees: <span style="color:var(--red)">-${fmt$(fFees)}</span></span>` +
     `<span style="color:var(--text2)">Net P&amp;L: <span class="pos ${pnlClass(fNet)}" style="font-weight:700">${fmt$(fNet)}</span></span>`;
@@ -293,7 +339,7 @@ function renderPositions() {
   }
   tbody.innerHTML = pos.map(p => {
     return `<tr>
-      <td><span style="font-family:var(--mono);font-weight:700;">${p.symbol}</span></td>
+      <td><span style="font-family:var(--mono);font-weight:700;">${esc(p.symbol)}</span></td>
       <td>${instBadge(p.instrument, p.optionType)}</td>
       <td>${dirBadge(p.direction)}</td>
       <td class="r">${p.qty}</td>

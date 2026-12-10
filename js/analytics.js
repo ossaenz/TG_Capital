@@ -100,18 +100,13 @@ function periodLabel(key, granularity) {
 function bucketPerformance(closedTrades, granularity, dateStart, dateEnd) {
   const buckets = new Map();
 
-  // For daily granularity with date range, pre-generate all days (capped at today)
+  // For daily granularity with date range, pre-generate all days (capped at *local* today).
+  // Pure ISO-string arithmetic: no UTC/local mixing, so no off-by-one near midnight or DST.
   if (granularity === 'daily' && dateStart && dateEnd) {
-    const d = new Date(dateStart);
-    const endDate = new Date(dateEnd);
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    // Don't generate buckets for future dates
-    const actualEnd = endDate > today ? today : endDate;
-    while (d <= actualEnd) {
-      const dateStr = d.toISOString().slice(0, 10);
-      buckets.set(dateStr, { key: dateStr, pnl: 0, count: 0, wins: 0, losses: 0 });
-      d.setDate(d.getDate() + 1);
+    const today = todayISO();
+    const actualEnd = dateEnd > today ? today : dateEnd;
+    for (let ds = dateStart, guard = 0; ds <= actualEnd && guard < 4000; ds = addDaysISO(ds, 1), guard++) {
+      buckets.set(ds, { key: ds, pnl: 0, count: 0, wins: 0, losses: 0 });
     }
   }
 
@@ -133,9 +128,8 @@ function bucketPerformance(closedTrades, granularity, dateStart, dateEnd) {
 }
 
 function currentPeriodMetrics(closedTrades, granularity) {
-  const now = new Date();
-  const utcNow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const key = periodKey(utcNow.toISOString().slice(0, 10), granularity);
+  // "Today" is the user's local calendar day (UTC would roll over at ~7 pm US Eastern).
+  const key = periodKey(todayISO(), granularity);
   const bucket = bucketPerformance(closedTrades, granularity).find(b => b.key === key);
   return {
     key,

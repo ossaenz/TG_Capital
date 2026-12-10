@@ -210,7 +210,7 @@ function _renderWashSalesWithState() {
   tbody.innerHTML = sorted.map(f => {
     const rc = f.risk === 'HIGH' ? 'var(--red)' : f.risk === 'MEDIUM' ? 'var(--amber)' : 'var(--text2)';
     return `<tr>
-      <td><span style="font-family:var(--mono);font-weight:700">${f.symbol}</span></td>
+      <td><span style="font-family:var(--mono);font-weight:700">${esc(f.symbol)}</span></td>
       <td>${f.lossDate}</td>
       <td><span class="pos r">${fmt$(f.lossAmount)}</span></td>
       <td>${f.repDate}</td>

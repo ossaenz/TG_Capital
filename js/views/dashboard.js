@@ -222,6 +222,18 @@ function renderDashboard() {
   totalTradesEl.style.color = totalTrades > 0 ? 'var(--purple)' : 'var(--text2)';
   totalTradesSubEl.textContent = dashboardInstruments === 'options-only' ? 'Options closed' : 'All closed trades';
 
+  // ── Edge metrics (expectancy, drawdown, payoff, streaks) — see js/stats.js ──
+  const adv = tradeStats(optionClosed);
+  const advSet = (id, text, color) => { const el = document.getElementById(id); if (el) { el.textContent = text; el.style.color = color || ''; } };
+  advSet('kpi-expectancy', adv.n ? fmtSigned(adv.expectancy) : '—', adv.n ? (adv.expectancy >= 0 ? 'var(--green)' : 'var(--red)') : 'var(--text2)');
+  set('kpi-expectancy-sub', adv.n ? `Avg $ per trade · ${adv.n} options trades` : 'No trades');
+  advSet('kpi-maxdd', adv.n ? (adv.maxDrawdown ? fmtSigned(adv.maxDrawdown) : '$0.00') : '—', adv.maxDrawdown ? 'var(--red)' : 'var(--text2)');
+  set('kpi-maxdd-sub', adv.maxDrawdown ? `${adv.maxDrawdownPeakDate} → ${adv.maxDrawdownTroughDate}` : (adv.n ? 'No drawdown in range' : 'Realized P&L, peak to trough'));
+  advSet('kpi-payoff', adv.payoff ? adv.payoff.toFixed(2) : '—', adv.payoff ? (adv.payoff >= 1 ? 'var(--green)' : 'var(--amber)') : 'var(--text2)');
+  set('kpi-payoff-sub', 'Avg win ÷ avg loss');
+  advSet('kpi-streak', adv.n ? `${adv.maxWinStreak}W / ${adv.maxLossStreak}L` : '—', adv.n ? 'var(--purple)' : 'var(--text2)');
+  set('kpi-streak-sub', 'Longest win / loss run');
+
   // ── Trade Breakdown ────────────────────────────────────
   const allTxns = db.transactions.filter(t => {
     if (dashboardDateStart || dashboardDateEnd) {
@@ -300,7 +312,7 @@ function renderDashboard() {
         : '—';
       return `<tr>
         <td>${t.closeDate || '—'}</td>
-        <td><span style="font-family:var(--mono);font-weight:700">${t.underlying || t.symbol.split(' ')[0]}</span>
+        <td><span style="font-family:var(--mono);font-weight:700">${esc(t.underlying || t.symbol.split(' ')[0])}</span>
           ${t.instrument === 'option' ? `<br><span style="font-size:10px;color:var(--text2);font-family:var(--mono)">${t.optionType === 'put' ? 'PUT' : 'CALL'} $${t.strike} exp ${t.expiry}</span>` : ''}
         </td>
         <td>${instBadge(t.instrument, t.optionType)}</td>

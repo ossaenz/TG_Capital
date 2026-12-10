@@ -68,7 +68,7 @@ function rptQuickRange(range) {
     ? parseInt(yearEl.value, 10)
     : now.getFullYear();
   let from = '', to = '';
-  if (range === 'ytd') { from = `${y}-01-01`; to = now.toISOString().slice(0, 10); }
+  if (range === 'ytd') { from = `${y}-01-01`; to = todayISO(); }
   else if (range === 'q1') { from = `${y}-01-01`; to = `${y}-03-31`; }
   else if (range === 'q2') { from = `${y}-04-01`; to = `${y}-06-30`; }
   else if (range === 'q3') { from = `${y}-07-01`; to = `${y}-09-30`; }
@@ -224,7 +224,7 @@ function _renderReportsWithState() {
     return `<tr>
       <td style="font-family:var(--mono)">${t.closeDate || '—'}</td>
       <td style="font-family:var(--mono);color:var(--text2)">${t.openDate || '—'}</td>
-      <td style="font-family:var(--mono);font-weight:700">${t.underlying || t.symbol || '—'}</td>
+      <td style="font-family:var(--mono);font-weight:700">${esc(t.underlying || t.symbol) || '—'}</td>
       <td>${instLabel}</td>
       <td style="color:var(--text2);font-size:11px">${t.optionType ? t.optionType.toUpperCase() : (t.instrument || '')}</td>
       <td class="r">${t.strike != null ? '$' + t.strike.toFixed(2) : '—'}</td>
@@ -322,9 +322,9 @@ function _renderReportsWithState() {
     const amtCls = (t.amount || 0) >= 0 ? 'var(--green)' : 'var(--red)';
     return `<tr>
       <td style="font-family:var(--mono)">${t.date || '—'}</td>
-      <td style="font-family:var(--mono);font-weight:700">${t.symbol || '—'}</td>
-      <td>${INCOME_TYPE_LABELS[t.action] || t.action}</td>
-      <td style="color:var(--text2);font-size:11px">${(t.description || '').substring(0, 60)}</td>
+      <td style="font-family:var(--mono);font-weight:700">${esc(t.symbol) || '—'}</td>
+      <td>${esc(INCOME_TYPE_LABELS[t.action] || t.action)}</td>
+      <td style="color:var(--text2);font-size:11px">${esc((t.description || '').substring(0, 60))}</td>
       <td class="r" style="color:${amtCls};font-weight:700">${fmt$(t.amount)}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px">No income events in this period.</td></tr>';
@@ -344,7 +344,7 @@ function _renderReportsWithState() {
       ? 'Loss & repurchase 8–14 days apart — review required'
       : 'Loss & repurchase 15–30 days apart — monitor';
     return `<tr>
-      <td style="font-family:var(--mono);font-weight:700">${f.symbol}</td>
+      <td style="font-family:var(--mono);font-weight:700">${esc(f.symbol)}</td>
       <td style="font-family:var(--mono)">${f.lossDate}</td>
       <td class="r" style="color:var(--red)">${fmt$(f.lossAmount)}</td>
       <td style="font-family:var(--mono)">${f.repDate}</td>
@@ -375,6 +375,19 @@ function _csvCell(v) {
   return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+// Net P&L by term for the filtered trades. 'Deferred' = option premium parked in a stock basis/sale (not yet realized).
+function _rptTermRows() {
+  const sum = term => window._rptData.trades.filter(t => t.term === term).reduce((s, t) => s + (t.netPnl || 0), 0);
+  const cnt = term => window._rptData.trades.filter(t => t.term === term).length;
+  return [[],
+    ['Net P&L by term (for CPA review)'],
+    ['Short-term', cnt('ST'), sum('ST').toFixed(2)],
+    ['Long-term', cnt('LT'), sum('LT').toFixed(2)],
+    ['No open date (unmatched/carry-in)', cnt(''), sum('').toFixed(2)],
+    ['Deferred premium (realized via stock sale)', cnt('Deferred'), ''],
+  ];
+}
+
 function rptExportDetailCSV() {
   const d = window._rptData;
   if (!d || !d.trades.length) { alert('No data to export. Apply filters first.'); return; }
@@ -385,7 +398,7 @@ function rptExportDetailCSV() {
     [`Period: ${dateFrom || 'start'} to ${dateTo || 'present'}`, `Generated: ${new Date().toLocaleDateString()}`],
     [],
     ['Close Date','Open Date','Underlying','Symbol','Instrument','Option Type','Strike','Expiry','Qty',
-     'Open Price','Premium / Cost Basis','Close Price','Close Amount','Outcome','Fees','Net P&L','Gross P&L'].map(_csvCell).join(','),
+     'Open Price','Premium / Cost Basis','Close Price','Close Amount','Outcome','Fees','Net P&L','Gross P&L (before fees)','Term','Hold Days','Call Premium Added to Sale'].map(_csvCell).join(','),
     ...d.trades.map(t => [
       t.closeDate || '',
       t.openDate  || '',
@@ -404,11 +417,15 @@ function rptExportDetailCSV() {
       (t.fees     || 0).toFixed(2),
       (t.netPnl   || 0).toFixed(2),
       (t.grossPnl || 0).toFixed(2),
+      t.term || '',
+      t.holdDays != null ? t.holdDays : '',
+      (t.callPremium || 0).toFixed(2),
     ].map(_csvCell).join(',')),
     [],
     ['', '', '', '', '', '', '', '', '', '', '', '', '', 'TOTAL FEES', d.trades.reduce((s,t) => s+(t.fees||0),0).toFixed(2),
      d.trades.reduce((s,t) => s+(t.netPnl||0),0).toFixed(2),
      d.trades.reduce((s,t) => s+(t.grossPnl||0),0).toFixed(2)].map(_csvCell).join(','),
+    ..._rptTermRows().map(r => r.map(_csvCell).join(',')),
   ];
   const dateTag = (dateFrom || dateTo) ? `_${(dateFrom||'').replace(/-/g,'')}-${(dateTo||'').replace(/-/g,'')}` : '';
   _rptDownloadCSV(`TGCapital_TradeDetail${dateTag}.csv`, rows);
@@ -459,7 +476,7 @@ function rptExportDetailXLSX() {
   // ── Sheet 1: Trade Detail
   const detailHeader = ['Close Date','Open Date','Underlying','Symbol','Instrument','Option Type',
     'Strike','Expiry','Qty','Open Price','Premium / Cost Basis','Close Price','Close Amount',
-    'Outcome','Fees','Net P&L','Gross P&L'];
+    'Outcome','Fees','Net P&L','Gross P&L (before fees)','Term','Hold Days','Call Premium Added to Sale'];
   const detailData = d.trades.map(t => [
     t.closeDate  || '',
     t.openDate   || '',
@@ -478,6 +495,9 @@ function rptExportDetailXLSX() {
     t.fees       || 0,
     t.netPnl     || 0,
     t.grossPnl   || 0,
+    t.term       || '',
+    t.holdDays != null ? t.holdDays : null,
+    t.callPremium || 0,
   ]);
   const detailTotals = ['','','','','','','','','','','','','','TOTALS',
     d.trades.reduce((s,t) => s+(t.fees||0),0),
@@ -493,10 +513,11 @@ function rptExportDetailXLSX() {
     ...detailData,
     [],
     detailTotals,
+    ..._rptTermRows(),
   ]);
   ws1['!cols'] = [
     {wch:12},{wch:12},{wch:12},{wch:22},{wch:11},{wch:12},{wch:8},{wch:12},{wch:5},
-    {wch:11},{wch:19},{wch:12},{wch:14},{wch:10},{wch:8},{wch:10},{wch:10},
+    {wch:11},{wch:19},{wch:12},{wch:14},{wch:10},{wch:8},{wch:10},{wch:12},{wch:9},{wch:9},{wch:14},
   ];
   XLSX.utils.book_append_sheet(wb, ws1, 'Trade Detail');
 

@@ -39,6 +39,8 @@ function toggleTheme() {
   const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
   applyTheme(next);
+  // Canvas charts read their colours at build time — rebuild them for the new theme.
+  if (typeof refreshAll === 'function') requestAnimationFrame(() => refreshAll());
 }
 
 // Apply persisted theme immediately (before paint where possible).

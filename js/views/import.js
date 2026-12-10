@@ -6,7 +6,7 @@ function renderImportHistory() {
   }
   tbody.innerHTML = [...db.importBatches].reverse().map(b => `<tr>
     <td style="color:var(--text2)">${new Date(b.importedAt).toLocaleString()}</td>
-    <td><span style="font-family:var(--mono)">${b.fileName}</span></td>
+    <td><span style="font-family:var(--mono)">${esc(b.fileName)}</span></td>
     <td class="r">${b.total}</td>
     <td class="r"><span class="pos g">+${b.added}</span></td>
     <td class="r"><span style="color:var(--text2)">${b.dupes}</span></td>
@@ -18,6 +18,14 @@ function renderImportHistory() {
 // ════════════════════════════════════════════════════════
 // FILE IMPORT
 // ════════════════════════════════════════════════════════
+/** True for TGCapital's own data/backup JSON (as opposed to a raw Schwab export). */
+function looksLikeBackup(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d) || d.BrokerageTransactions) return false;
+  if (d.format === 'tgcapital-backup') return true;
+  const c = d.db || d;
+  return Array.isArray(c.transactions) && (Array.isArray(c.journalEntries) || Array.isArray(c.importBatches) || c.version != null);
+}
+
 function handleDrop(ev) {
   ev.preventDefault();
   document.getElementById('dropZone').classList.remove('drag');
@@ -82,6 +90,12 @@ function processFileForBatch(file, parentBatchId, callback) {
     try {
       if (file.name.endsWith('.json')) {
         const data = JSON.parse(content);
+        if (looksLikeBackup(data)) {            // a TGCapital backup / data file, not a Schwab export
+          addLog('  ↪ This is a TGCapital backup — opening the restore preview (merge or replace).', 'info');
+          handleBackupObject(data, file.name);
+          callback(0, 0, 0);
+          return;
+        }
         rawRows = data.BrokerageTransactions || (Array.isArray(data) ? data : []);
         addLog(`  ✓ JSON: ${rawRows.length} transactions`, 'ok');
       } else {
@@ -130,6 +144,7 @@ function processFile(file) {
     try {
       if (file.name.endsWith('.json')) {
         const data = JSON.parse(content);
+        if (looksLikeBackup(data)) { addLog('This is a TGCapital backup — opening the restore preview.', 'info'); handleBackupObject(data, file.name); return; }
         rawRows = data.BrokerageTransactions || (Array.isArray(data) ? data : []);
         addLog(`Parsed JSON: ${rawRows.length} transactions found`, 'ok');
       } else {
@@ -159,7 +174,8 @@ function processFile(file) {
 }
 
 function clearAllData() {
-  if (!confirm('Clear ALL data? This cannot be undone.')) return;
+  if (!confirm('Clear ALL data?\n\nA snapshot is saved in this browser first (Backup History), but download a backup if you are unsure.')) return;
+  try { saveLocalBackup(); } catch (e) { /* best effort */ }
   db = createEmptyDB();
   fileHandle = null;
   saveDB(db);

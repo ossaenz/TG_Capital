@@ -96,8 +96,13 @@ function rowId(t) {
   ].join('|');
 }
 
+// Structured text fields (ticker, action, underlying) can never legitimately contain markup
+// characters. Strip them at the boundary as defence-in-depth; free text (description) is escaped at render.
+function _stripMarkup(v) { return typeof v === 'string' ? v.replace(/[<>"'`]/g, '') : v; }
+
 function sanitizeTransaction(rawTxn) {
   const t = Object.assign({}, rawTxn || {});
+  for (const k of ['action', 'symbol', 'underlying', 'optionType', 'instrument', 'rawDate', 'date', 'expiry', 'batchId', 'acctgRuleCd']) t[k] = _stripMarkup(t[k]);
   t.action = normalizeAction(t.action);
   t.symbol = sanitizeSymbol(t.symbol, t.action);
   t.rawDate = (t.rawDate || '').trim();
@@ -348,7 +353,7 @@ function importRecords(rawRows, fileName, batchId) {
     }
   }
 
-  db.importBatches.push({ id: batchId, fileName, importedAt: new Date().toISOString(), total: rawRows.length, added, dupes });
+  db.importBatches.push({ id: batchId, fileName: _stripMarkup(String(fileName || '')), importedAt: new Date().toISOString(), total: rawRows.length, added, dupes });
   saveDB(db);
   return { added, dupes, total: rawRows.length };
 }

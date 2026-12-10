@@ -7,98 +7,93 @@
    working without modification.
    ════════════════════════════════════════════════════════ */
 
-/* ── Typography & geometry (theme-independent) ── */
+/* ── Typography, spacing & geometry (theme-independent) ── */
 :root {
-  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sans: var(--font-ui);
+  --mono: var(--font-mono);
 
-  --r: 6px;
-  --r-sm: 4px;
-  --r-lg: 8px;
+  /* Spacing scale (4px base) */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* Type scale */
+  --fs-2xs: 10px; --fs-xs: 11px; --fs-sm: 12px; --fs-md: 14px;
+  --fs-lg: 16px;  --fs-xl: 20px; --fs-2xl: 26px;
+
+  /* Radii */
+  --r: 6px; --r-sm: 4px; --r-lg: 10px;
+
+  /* Motion — short and subtle; disabled under prefers-reduced-motion */
+  --dur-fast: 120ms; --dur: 180ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  --shadow-pop: 0 10px 30px rgba(0,0,0,.35);
 
   --sidebar-w: 220px;
   --sidebar-w-collapsed: 48px;
   --topbar-h: 52px;
+  --tap: 44px;               /* minimum touch target on phones */
 }
 
-/* ── Light mode (default) ── */
+/* ── Dark theme (default) ──
+   All text/background pairs below are ≥ 4.5:1 (WCAG AA) — verified. */
 :root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-page: #0b0e12;
+  --c-surface: #12161b;
+  --c-raised: #1a1f27;
+  --c-overlay: #222934;
+  --c-border: rgba(255,255,255,0.09);
+  --c-border-hi: rgba(255,255,255,0.16);
+  --c-text-0: #f1f5f9;
+  --c-text-1: #aab6c8;
+  --c-text-2: #8b98ad;
+  --c-accent: #60a5fa;
+  --c-accent-dim: rgba(96,165,250,0.14);
+  --c-green: #34d399;
+  --c-green-dim: rgba(52,211,153,0.13);
+  --c-red: #f87171;
+  --c-red-dim: rgba(248,113,113,0.14);
+  --c-amber: #fbbf24;
+  --c-amber-dim: rgba(251,191,36,0.14);
+  --c-purple: #a78bfa;
+  --c-purple-dim: rgba(167,139,250,0.14);
+  --c-teal: #22d3ee;
+  --c-teal-dim: rgba(34,211,238,0.13);
+  --c-grid: rgba(255,255,255,0.07);   /* chart gridlines */
+  --c-on-accent: #06121f;             /* text on solid accent fills */
+}
+
+/* ── Light theme ── */
 :root[data-theme="light"] {
-  --c-page: #f8fafc;
+  color-scheme: light;
+  --c-page: #f4f6f9;
   --c-surface: #ffffff;
-  --c-raised: #f1f5f9;
-  --c-overlay: #e2e8f0;
-  --c-border: rgba(0,0,0,0.08);
-  --c-border-hi: rgba(0,0,0,0.14);
+  --c-raised: #eef1f5;
+  --c-overlay: #dfe4ec;
+  --c-border: rgba(15,23,42,0.10);
+  --c-border-hi: rgba(15,23,42,0.18);
   --c-text-0: #0f172a;
   --c-text-1: #475569;
-  --c-text-2: #94a3b8;
-  --c-accent: #2563eb;
-  --c-accent-dim: rgba(37,99,235,0.08);
-  --c-green: #16a34a;
-  --c-green-dim: rgba(22,163,74,0.08);
-  --c-red: #dc2626;
-  --c-red-dim: rgba(220,38,38,0.08);
-  --c-amber: #d97706;
-  --c-amber-dim: rgba(217,119,6,0.08);
-  --c-purple: #7c3aed;
-  --c-purple-dim: rgba(124,58,237,0.08);
-  --c-teal: #0891b2;
-  --c-teal-dim: rgba(8,145,178,0.08);
-}
-
-/* ── Dark mode (explicit) ── */
-:root[data-theme="dark"] {
-  --c-page: #0a0c0f;
-  --c-surface: #111418;
-  --c-raised: #171b21;
-  --c-overlay: #1e232b;
-  --c-border: rgba(255,255,255,0.08);
-  --c-border-hi: rgba(255,255,255,0.14);
-  --c-text-0: #f1f5f9;
-  --c-text-1: #94a3b8;
-  --c-text-2: #475569;
-  --c-accent: #3b82f6;
-  --c-accent-dim: rgba(59,130,246,0.12);
-  --c-green: #16a34a;
-  --c-green-dim: rgba(22,163,74,0.12);
-  --c-red: #dc2626;
-  --c-red-dim: rgba(220,38,38,0.12);
-  --c-amber: #d97706;
-  --c-amber-dim: rgba(217,119,6,0.12);
-  --c-purple: #7c3aed;
-  --c-purple-dim: rgba(124,58,237,0.12);
-  --c-teal: #0891b2;
-  --c-teal-dim: rgba(8,145,178,0.12);
-}
-
-/* ── Dark mode (system default, when no explicit theme set) ── */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="dark"]) {
-    --c-page: #0a0c0f;
-    --c-surface: #111418;
-    --c-raised: #171b21;
-    --c-overlay: #1e232b;
-    --c-border: rgba(255,255,255,0.08);
-    --c-border-hi: rgba(255,255,255,0.14);
-    --c-text-0: #f1f5f9;
-    --c-text-1: #94a3b8;
-    --c-text-2: #475569;
-    --c-accent: #3b82f6;
-    --c-accent-dim: rgba(59,130,246,0.12);
-    --c-green: #16a34a;
-    --c-green-dim: rgba(22,163,74,0.12);
-    --c-red: #dc2626;
-    --c-red-dim: rgba(220,38,38,0.12);
-    --c-amber: #d97706;
-    --c-amber-dim: rgba(217,119,6,0.12);
-    --c-purple: #7c3aed;
-    --c-purple-dim: rgba(124,58,237,0.12);
-    --c-teal: #0891b2;
-    --c-teal-dim: rgba(8,145,178,0.12);
-  }
+  --c-text-2: #5b6779;
+  --c-accent: #1d4ed8;
+  --c-accent-dim: rgba(29,78,216,0.09);
+  --c-green: #14703a;
+  --c-green-dim: rgba(20,112,58,0.10);
+  --c-red: #b91c1c;
+  --c-red-dim: rgba(185,28,28,0.09);
+  --c-amber: #9a4a07;
+  --c-amber-dim: rgba(154,74,7,0.10);
+  --c-purple: #6d28d9;
+  --c-purple-dim: rgba(109,40,217,0.09);
+  --c-teal: #0e7490;
+  --c-teal-dim: rgba(14,116,144,0.10);
+  --c-grid: rgba(15,23,42,0.08);
+  --c-on-accent: #ffffff;
+  --shadow-pop: 0 10px 30px rgba(15,23,42,.18);
 }
 
 /* ── Legacy aliases ──────────────────────────────────────
@@ -133,19 +128,22 @@
 /* ── Global reset & base ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { color-scheme: light dark; }
 
 body {
   background-color: var(--c-page);
   color: var(--c-text-0);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-md);
   min-height: 100vh;
-  transition: background-color 0.15s, color 0.15s;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 
-/* Numbers, tickers, dates, money — always monospace */
-.mono, .kpi-value, .tstat-val, .pos { font-family: var(--font-mono); }
+/* Numbers, tickers, dates, money — always monospace, tabular */
+.mono, .kpi-value, .tstat-val, .pos { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Screen-reader-only text */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
 /* ── Accessibility ── */
 :focus-visible {

@@ -23,8 +23,8 @@ function populateYearSelects() {
     ...db.trades?.map(t => t.closeDate || '') || []
   ].filter(d => d);
   
-  let minYear = new Date().getUTCFullYear();
-  let maxYear = new Date().getUTCFullYear();
+  let minYear = new Date().getFullYear();
+  let maxYear = new Date().getFullYear();
   
   if (allDates.length > 0) {
     const years = allDates.map(d => parseInt(d.substring(0, 4))).filter(y => !isNaN(y));
@@ -89,19 +89,13 @@ function renderCharts(closedTrades) {
     pnlData.push(parseFloat(cum.toFixed(2)));
   }
 
-  if (pnlChartInst) pnlChartInst.destroy();
-  const color = cum >= 0 ? '#3dd68c' : '#f07070';
+  destroyChart(pnlChartInst);
+  const tc = themeColors();
+  const color = cum >= 0 ? tc.green : tc.red;
   pnlChartInst = new Chart(document.getElementById('pnlChart'), {
     type: 'line',
-    data: { labels: pnlLabels, datasets: [{ label: 'Cumulative P&L', data: pnlData, borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { ticks: { maxTicksLimit: 8, color: '#6b7688', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#2e3440' } },
-        y: { ticks: { color: '#6b7688', font: { family: 'JetBrains Mono', size: 10 }, callback: v => '$' + v.toLocaleString() }, grid: { color: '#2e3440' } }
-      }
-    }
+    data: { labels: pnlLabels, datasets: [{ label: 'Cumulative P&L', data: pnlData, borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.25, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2 }] },
+    options: chartOptions({ money: true, xTicks: 8 })
   });
   document.getElementById('pnlChartSub').textContent = pnlLabels.length ? `${pnlLabels[0]} → ${pnlLabels[pnlLabels.length - 1]}` : '—';
 
@@ -113,26 +107,12 @@ function renderCharts(closedTrades) {
   }
   const symEntries = Object.entries(bySymbol).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10);
 
-  if (symbolChartInst) symbolChartInst.destroy();
+  destroyChart(symbolChartInst);
+  const symVals = symEntries.map(e => parseFloat(e[1].toFixed(2)));
   symbolChartInst = new Chart(document.getElementById('symbolChart'), {
     type: 'bar',
-    data: {
-      labels: symEntries.map(e => e[0]),
-      datasets: [{
-        data: symEntries.map(e => parseFloat(e[1].toFixed(2))),
-        backgroundColor: symEntries.map(e => e[1] >= 0 ? '#3dd68c55' : '#f0707055'),
-        borderColor: symEntries.map(e => e[1] >= 0 ? '#3dd68c' : '#f07070'),
-        borderWidth: 1,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { ticks: { color: '#6b7688', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#2e3440' } },
-        y: { ticks: { color: '#6b7688', font: { family: 'JetBrains Mono', size: 10 }, callback: v => '$' + v.toLocaleString() }, grid: { color: '#2e3440' } }
-      }
-    }
+    data: { labels: symEntries.map(e => e[0]), datasets: [{ data: symVals, borderWidth: 1, borderRadius: 3, ...pnlBarColors(symVals) }] },
+    options: chartOptions({ money: true })
   });
 
   // Trade type breakdown
@@ -142,21 +122,19 @@ function renderCharts(closedTrades) {
     actionCounts[a] = (actionCounts[a] || 0) + 1;
   }
   const typeEntries = Object.entries(actionCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
-  const palette = ['#4f8ef7','#3dd68c','#f07070','#f0b060','#b07ef0','#5ccfcf','#a8b0c0'];
+  const palette = [tc.accent, tc.green, tc.red, tc.amber, tc.purple, tc.teal, tc.text2];
 
-  if (typeChartInst) typeChartInst.destroy();
+  destroyChart(typeChartInst);
   typeChartInst = new Chart(document.getElementById('typeChart'), {
     type: 'doughnut',
     data: {
       labels: typeEntries.map(e => e[0]),
-      datasets: [{ data: typeEntries.map(e => e[1]), backgroundColor: palette, borderColor: '#141618', borderWidth: 2 }]
+      datasets: [{ data: typeEntries.map(e => e[1]), backgroundColor: palette, borderColor: tc.surface, borderWidth: 2 }]
     },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: true, position: 'right', labels: { color: '#a8b0c0', font: { family: 'JetBrains Mono', size: 10 }, boxWidth: 10 } }
-      }
-    }
+    options: chartOptions({ money: false, legend: true, extra: {
+      cutout: '62%', scales: { x: { display: false }, y: { display: false } },
+      interaction: { mode: 'nearest', intersect: true },
+      plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.formattedValue}` } } } } })
   });
 }
 
@@ -178,10 +156,10 @@ function renderPerformanceChart(rows) {
     return cumPnl;
   });
   
-  const chartColors = cumulativeData.map(v => v >= 0 ? 'rgba(132, 204, 22, 0.8)' : 'rgba(240, 112, 112, 0.8)');
-  const borderColor = cumulativeData.map(v => v >= 0 ? '#84cc16' : '#f07070');
+  const tc = themeColors();
+  const endColor = cumPnl >= 0 ? tc.green : tc.red;
 
-  if (performanceChartInst) performanceChartInst.destroy();
+  destroyChart(performanceChartInst);
   performanceChartInst = new Chart(document.getElementById('performanceChart'), {
     type: 'line',
     data: {
@@ -189,48 +167,15 @@ function renderPerformanceChart(rows) {
       datasets: [{
         label: 'Cumulative P&L',
         data: cumulativeData,
-        borderColor: '#84cc16',
-        backgroundColor: 'rgba(132, 204, 22, 0.1)',
+        borderColor: endColor,
+        backgroundColor: endColor + '22',
         fill: true,
         tension: 0.2,
-        pointRadius: 4,
-        pointBackgroundColor: chartColors,
-        pointBorderColor: '#84cc16',
-        pointBorderWidth: 1,
+        pointRadius: 0,
+        pointHoverRadius: 4,
         borderWidth: 2
       }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { labels: { color: '#c0c3ca', font: { family: 'JetBrains Mono', size: 11 } } },
-        tooltip: {
-          backgroundColor: 'rgba(20, 22, 24, 0.95)',
-          titleColor: '#3dd68c',
-          bodyColor: '#c0c3ca',
-          borderColor: '#2e3440',
-          borderWidth: 1,
-          callbacks: {
-            label: ctx => {
-              const val = ctx.parsed.y || 0;
-              return fmt$(val);
-            }
-          }
-        }
-      },
-      scales: {
-        y: {
-          ticks: { color: '#6b7688', font: { family: 'JetBrains Mono', size: 10 }, callback: v => fmt$(v) },
-          grid: { color: '#2e3440' },
-          border: { color: '#2e3440' }
-        },
-        x: {
-          ticks: { color: '#6b7688', font: { family: 'JetBrains Mono', size: 10 } },
-          grid: { color: '#2e3440' },
-          border: { color: '#2e3440' }
-        }
-      }
-    }
+    options: chartOptions({ money: true, xTicks: 10 })
   });
 }

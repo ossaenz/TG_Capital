@@ -992,7 +992,7 @@ async function showDriveHistory() {
             <td style="padding:6px 8px;font-family:var(--mono);font-size:11px;">${dt}</td>
             <td style="padding:6px 8px;color:var(--text2);font-size:11px;">Drive snapshot</td>
             <td style="padding:6px 8px;text-align:right;">
-              <button class="btn btn-sm" onclick="restoreDriveBackup('${f.id}')" style="background:var(--accent);color:#fff;border:none;font-size:11px;">Restore</button>
+              <button class="btn btn-sm" onclick="restoreDriveBackup(${jsq(f.id)})" style="background:var(--accent);color:#fff;border:none;font-size:11px;">Restore</button>
             </td>
           </tr>`;
         }).join('');
