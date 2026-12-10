@@ -309,7 +309,7 @@
 .view.active { display: block; }
 
 /* Mobile bottom navigation (hidden on desktop) */
-.bottom-nav { display: none; }
+.bottom-nav, .more-sheet { display: none; }
 
 /* ════════ RESPONSIVE ════════ */
 
@@ -403,5 +403,19 @@
     cursor: pointer;
   }
   .bottom-nav .nav-btn .nav-ico { font-size: 18px; }
+  /* "More" sheet: every view that doesn't fit in the 5-slot bar */
+  .more-sheet.open {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    position: fixed; left: 0; right: 0; bottom: 56px; z-index: 199;
+    padding: 10px; background: var(--c-surface); border-top: 1px solid var(--c-border);
+    max-height: 60vh; overflow-y: auto;
+  }
+  .more-sheet .nav-btn {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px;
+    background: var(--c-bg, transparent); border: 1px solid var(--c-border); border-radius: 6px;
+    color: var(--c-text-0); font-size: 13px; cursor: pointer;
+  }
+  .more-sheet .nav-btn.active { color: var(--c-accent); border-color: var(--c-accent); }
+  .main { padding-bottom: 76px; }
   .bottom-nav .nav-btn.active { color: var(--c-accent); border-bottom: none; }
 }

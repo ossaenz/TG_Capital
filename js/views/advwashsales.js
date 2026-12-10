@@ -46,102 +46,29 @@ function confidenceForMatch(lossEvent, acq, strictMode) {
   return 'LOW';
 }
 
-// ── Lot-level loss event builder ───────────────────────
-function buildLossEvents(txns) {
-  const openOptionLots = {};
-  const openStockLots  = {};
+// ── Loss events come from the main engine (buildPositions) so they match every other view:
+// deferred put/call-assignment premium, split scaling and fee attribution are all included.
+// Assignments/exercises convert to stock rather than realizing a loss, as in detectWashSales.
+function buildLossEvents() {
   const losses = [];
-
-  for (const t of txns) {
-    const isOption = t.instrument === 'option';
-
-    if (isOption && (t.action === 'Sell to Open' || t.action === 'Buy to Open')) {
-      if (!openOptionLots[t.symbol]) openOptionLots[t.symbol] = [];
-      openOptionLots[t.symbol].push({ date: t.date, qty: Math.abs(t.quantity || 0), openAmount: t.amount || 0 });
-      continue;
-    }
-
-    if (isOption && ['Buy to Close','Sell to Close','Expired','Assigned','Exercised'].includes(t.action)) {
-      const lots = openOptionLots[t.symbol] || [];
-      let remaining = Math.abs(t.quantity || 0) || 1;
-      let matchedQty = 0, openCredit = 0, openDateFirst = null;
-
-      while (remaining > 0 && lots.length > 0) {
-        const lot = lots[0];
-        const mQty = Math.min(remaining, lot.qty);
-        openCredit += (lot.qty > 0 ? lot.openAmount / lot.qty : 0) * mQty;
-        matchedQty += mQty;
-        if (!openDateFirst) openDateFirst = lot.date;
-        lot.qty -= mQty;
-        remaining -= mQty;
-        if (lot.qty <= 0) lots.shift();
-      }
-
-      if (matchedQty > 0) {
-        const closeAmount = (t.action === 'Expired' || t.action === 'Assigned' || t.action === 'Exercised') ? 0 : (t.amount || 0);
-        const pnl = openCredit + closeAmount;
-        if (pnl < -0.01) {
-          const lossAmount = Math.abs(pnl);
-          losses.push({
-            lossId: `${t.id}::${openDateFirst || ''}`,
-            closeTxnId: t.id,
-            lossDate: t.date,
-            symbol: t.symbol,
-            underlying: t.underlying,
-            instrument: 'option',
-            optionType: t.optionType,
-            qty: matchedQty,
-            realizedLoss: lossAmount,
-            lossPerUnit: matchedQty > 0 ? lossAmount / matchedQty : 0,
-          });
-        }
-      }
-      continue;
-    }
-
-    if (!isOption && t.action === 'Buy') {
-      if (!openStockLots[t.symbol]) openStockLots[t.symbol] = [];
-      openStockLots[t.symbol].push({ date: t.date, qty: Math.abs(t.quantity || 0), costBasis: Math.abs(t.amount || 0) });
-      continue;
-    }
-
-    if (!isOption && t.action === 'Sell') {
-      const lots = openStockLots[t.symbol] || [];
-      let remaining = Math.abs(t.quantity || 0);
-      let matchedQty = 0, totalCost = 0;
-
-      while (remaining > 0 && lots.length > 0) {
-        const lot = lots[0];
-        const mQty = Math.min(remaining, lot.qty);
-        totalCost += (lot.qty > 0 ? lot.costBasis / lot.qty : 0) * mQty;
-        matchedQty += mQty;
-        lot.qty -= mQty;
-        remaining -= mQty;
-        if (lot.qty <= 0) lots.shift();
-      }
-
-      if (matchedQty > 0) {
-        const sellQty = Math.abs(t.quantity || 0) || matchedQty;
-        const proceeds = Math.abs(t.amount || 0) * Math.min(1, matchedQty / sellQty);
-        const pnl = proceeds - totalCost;
-        if (pnl < -0.01) {
-          const lossAmount = Math.abs(pnl);
-          losses.push({
-            lossId: `${t.id}`,
-            closeTxnId: t.id,
-            lossDate: t.date,
-            symbol: t.symbol,
-            underlying: t.symbol,
-            instrument: 'stock',
-            optionType: null,
-            qty: matchedQty,
-            realizedLoss: lossAmount,
-            lossPerUnit: matchedQty > 0 ? lossAmount / matchedQty : 0,
-          });
-        }
-      }
-    }
-  }
+  buildPositions().closedTrades.forEach((ct, i) => {
+    if (!ct.closeTxn || ct.via === 'assigned' || ct.via === 'exercised' || !(ct.netPnl < -0.01)) return;
+    const qty = Math.abs(ct.qty || 0);
+    if (!qty) return;
+    losses.push({
+      lossId: `${ct.closeTxn.id}::${ct.openDate || ''}::${i}`,
+      closeTxnId: ct.closeTxn.id,
+      lossDate: ct.closeDate,
+      openDate: ct.openDate,
+      symbol: ct.symbol,
+      underlying: ct.underlying || ct.symbol,
+      instrument: ct.instrument === 'option' ? 'option' : 'stock',
+      optionType: ct.optionType || null,
+      qty,
+      realizedLoss: -ct.netPnl,
+      lossPerUnit: -ct.netPnl / qty,
+    });
+  });
   return losses;
 }
 
@@ -176,7 +103,7 @@ function computeWashAnalytics(txns, settings) {
   const strictMode    = settings.mode === 'strict';
   const includeBefore = settings.windowSide === 'both';
 
-  const lossEvents   = buildLossEvents(txns);
+  const lossEvents   = buildLossEvents();
   const acquisitions = buildAcquisitions(txns);
   const matches      = [];
   const summaryMap   = new Map();
@@ -189,6 +116,7 @@ function computeWashAnalytics(txns, settings) {
     const candidates = acquisitions
       .filter(a => {
         if (a.id === ev.closeTxnId || a.remainingQty <= 0) return false;
+        if (a.symbol === ev.symbol && a.date === ev.openDate) return false; // the loss trade's own opening leg
         if (!isSubstantiallyIdentical(ev, a, strictMode)) return false;
         const d = diffDaysSigned(a.date, ev.lossDate);
         if (!includeBefore && d < 0) return false;
