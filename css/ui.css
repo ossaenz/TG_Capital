@@ -263,7 +263,7 @@ tbody tr { transition: background-color var(--dur-fast) var(--ease); }
    Dashboard widget grid (v3): 12-column grid of widgets.
    Filter bar and KPI hero span the full width; each panel is a widget.
    ════════════════════════════════════════════════════════ */
-#view-dashboard { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-4); align-items: start; }
+#view-dashboard.active { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-4); align-items: start; }
 #view-dashboard > .dash-filterbar,
 #view-dashboard > .dash-hero { grid-column: 1 / -1; }
 #view-dashboard > .dash-panel.widget { margin: 0; min-width: 0; border-radius: var(--r-lg); border: 1px solid var(--c-border); background: var(--c-surface); overflow: hidden; }
