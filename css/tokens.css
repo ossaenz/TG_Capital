@@ -37,22 +37,21 @@
   --tap: 44px;               /* minimum touch target on phones */
 }
 
-/* ── Dark theme (default) ──
+/* ── Dark theme (optional) ──
    All text/background pairs below are ≥ 4.5:1 (WCAG AA) — verified. */
-:root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --c-page: #0b0e12;
-  --c-surface: #12161b;
-  --c-raised: #1a1f27;
-  --c-overlay: #222934;
+  --c-page: #050608;
+  --c-surface: #0b0d12;
+  --c-raised: #12151c;
+  --c-overlay: #1a1e28;
   --c-border: rgba(255,255,255,0.09);
   --c-border-hi: rgba(255,255,255,0.16);
   --c-text-0: #f1f5f9;
   --c-text-1: #aab6c8;
   --c-text-2: #8b98ad;
-  --c-accent: #60a5fa;
-  --c-accent-dim: rgba(96,165,250,0.14);
+  --c-accent: #818cf8;
+  --c-accent-dim: rgba(129,140,248,0.16);
   --c-green: #34d399;
   --c-green-dim: rgba(52,211,153,0.13);
   --c-red: #f87171;
@@ -64,10 +63,11 @@
   --c-teal: #22d3ee;
   --c-teal-dim: rgba(34,211,238,0.13);
   --c-grid: rgba(255,255,255,0.07);   /* chart gridlines */
-  --c-on-accent: #06121f;             /* text on solid accent fills */
+  --c-on-accent: #0a0a1f;             /* text on solid accent fills */
 }
 
-/* ── Light theme ── */
+/* ── Light theme (default) — main colour: deep teal #0B7285 ── */
+:root,
 :root[data-theme="light"] {
   color-scheme: light;
   --c-page: #f4f6f9;
@@ -79,8 +79,8 @@
   --c-text-0: #0f172a;
   --c-text-1: #475569;
   --c-text-2: #5b6779;
-  --c-accent: #1d4ed8;
-  --c-accent-dim: rgba(29,78,216,0.09);
+  --c-accent: #0B7285;
+  --c-accent-dim: rgba(11,114,133,0.10);
   --c-green: #14703a;
   --c-green-dim: rgba(20,112,58,0.10);
   --c-red: #b91c1c;

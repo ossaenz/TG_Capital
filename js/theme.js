@@ -22,7 +22,7 @@ function applyTheme(theme) {
 function effectiveTheme() {
   const stored = getStoredTheme();
   if (stored === 'dark' || stored === 'light') return stored;
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light';
 }
 
 function updateThemeToggleLabel() {
@@ -44,8 +44,8 @@ function toggleTheme() {
 }
 
 // Apply persisted theme immediately (before paint where possible).
-// Default to dark when no preference has been saved.
-applyTheme(getStoredTheme() ?? 'dark');
+// Default to light (deep-teal main colour) when no preference has been saved.
+applyTheme(getStoredTheme() ?? 'light');
 
 // Keep label in sync once DOM is ready.
 if (document.readyState === 'loading') {

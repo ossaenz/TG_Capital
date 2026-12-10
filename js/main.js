@@ -21,8 +21,9 @@ function showView(id) {
   else if (id === 'washsales') renderWashSales();
   else if (id === 'import') renderImportHistory();
   else if (id === 'audit') { populateAuditBatches(); renderAudit(); }
-  else if (id === 'dashboard') renderDashboard();
+  else if (id === 'dashboard') { renderDashboard(); renderDashCoach(); }
   else if (id === 'analytics') renderAnalytics();
+  else if (id === 'insights') renderInsights();
   else if (id === 'reports') renderReports();
 }
 
@@ -43,6 +44,8 @@ function refreshAll() {
   renderWashSales();
   renderImportHistory();
   if (typeof renderManualTradeList === 'function') renderManualTradeList();
+  if (typeof renderInsights === 'function' && document.getElementById('view-insights')?.classList.contains('active')) renderInsights();
+  if (typeof renderDashCoach === 'function') renderDashCoach();
   populateAuditBatches();
   renderAudit();
   // Only re-render visible report tabs

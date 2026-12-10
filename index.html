@@ -32,6 +32,7 @@
     <button class="nav-btn active" data-label="Dashboard" onclick="showView('dashboard')"><span class="nav-ico">▦</span><span class="nav-label">Dashboard</span></button>
     <button class="nav-btn" data-label="Performance" onclick="showView('performance')"><span class="nav-ico">▲</span><span class="nav-label">Performance</span></button>
     <button class="nav-btn" data-label="Analytics" onclick="showView('analytics')"><span class="nav-ico">◈</span><span class="nav-label">Analytics</span></button>
+    <button class="nav-btn" data-label="Insights" onclick="showView('insights')"><span class="nav-ico">✦</span><span class="nav-label">Insights</span></button>
 
     <div class="sidebar-section">Positions</div>
     <button class="nav-btn" data-label="Open Positions" onclick="showView('positions')"><span class="nav-ico">◫</span><span class="nav-label">Open Positions</span></button>
@@ -155,8 +156,50 @@
 
   </div>
 
+  <!-- ── Widget: Coach (rule-based, computed locally) ── -->
+  <details class="dash-panel widget w-4" id="dashCoachPanel" open>
+    <summary class="dash-panel-hdr">
+      <span class="dash-panel-title">Coach</span>
+      <span class="dash-panel-meta">From your own trades · not advice</span>
+    </summary>
+    <div class="dash-panel-body">
+      <ul class="ins-list" id="dashCoachList"><li>Import trades to get your coaching notes.</li></ul>
+      <div class="coach-actions">
+        <button class="btn btn-sm" type="button" onclick="showView('insights')">Open Insights</button>
+        <button class="btn btn-sm" type="button" onclick="showView('trades')">Review trade log</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- ── Collapsible: Charts ───────────────────────────── -->
+  <details class="dash-panel widget w-8" id="chartsPanel" open>
+    <summary class="dash-panel-hdr">
+      <span class="dash-panel-title">Charts</span>
+      <span class="dash-panel-meta" id="pnlChartSub">Cumulative P&amp;L · By symbol · By type</span>
+    </summary>
+    <div class="dash-panel-body">
+      <div id="chartEmptyState" class="dash-empty-state" style="display:none;">No chart data — import trades to populate charts.</div>
+      <div id="chartContent">
+        <div class="dash-chart-section">
+          <div class="dash-chart-label">Cumulative Realized P&amp;L</div>
+          <div class="chart-wrap"><canvas id="pnlChart" role="img" aria-label="Cumulative realized P&L over time">Cumulative realized P&L chart</canvas></div>
+        </div>
+        <div class="dash-chart-grid">
+          <div>
+            <div class="dash-chart-label">P&amp;L by Underlying</div>
+            <div class="chart-wrap chart-wrap--sm"><canvas id="symbolChart" role="img" aria-label="P&L by underlying symbol">P&L by symbol</canvas></div>
+          </div>
+          <div>
+            <div class="dash-chart-label">Trade Type Breakdown</div>
+            <div class="chart-wrap chart-wrap--sm"><canvas id="typeChart" role="img" aria-label="Trade type breakdown">Trade type chart</canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+
   <!-- ── Collapsible: P&L Detail ──────────────────────── -->
-  <details class="dash-panel" open>
+  <details class="dash-panel widget w-12" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">P&amp;L Detail</span>
       <span class="dash-panel-meta">Fees · Income · Tax estimates</span>
@@ -211,7 +254,7 @@
   </details>
 
   <!-- ── Collapsible: Options Performance ─────────────── -->
-  <details class="dash-panel" open>
+  <details class="dash-panel widget w-6" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Options Performance</span>
       <span class="dash-panel-meta">Win/loss stats · Best &amp; worst trades</span>
@@ -284,7 +327,7 @@
   </details>
 
   <!-- ── Collapsible: How Options Closed ──────────────── -->
-  <details class="dash-panel" open>
+  <details class="dash-panel widget w-6" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">How Options Closed</span>
       <span class="dash-panel-meta">Expiry · BTC · Assignments · Exposure</span>
@@ -344,35 +387,8 @@
     </div>
   </details>
 
-  <!-- ── Collapsible: Charts ───────────────────────────── -->
-  <details class="dash-panel" id="chartsPanel" open>
-    <summary class="dash-panel-hdr">
-      <span class="dash-panel-title">Charts</span>
-      <span class="dash-panel-meta" id="pnlChartSub">Cumulative P&amp;L · By symbol · By type</span>
-    </summary>
-    <div class="dash-panel-body">
-      <div id="chartEmptyState" class="dash-empty-state" style="display:none;">No chart data — import trades to populate charts.</div>
-      <div id="chartContent">
-        <div class="dash-chart-section">
-          <div class="dash-chart-label">Cumulative Realized P&amp;L</div>
-          <div class="chart-wrap"><canvas id="pnlChart" role="img" aria-label="Cumulative realized P&L over time">Cumulative realized P&L chart</canvas></div>
-        </div>
-        <div class="dash-chart-grid">
-          <div>
-            <div class="dash-chart-label">P&amp;L by Underlying</div>
-            <div class="chart-wrap chart-wrap--sm"><canvas id="symbolChart" role="img" aria-label="P&L by underlying symbol">P&L by symbol</canvas></div>
-          </div>
-          <div>
-            <div class="dash-chart-label">Trade Type Breakdown</div>
-            <div class="chart-wrap chart-wrap--sm"><canvas id="typeChart" role="img" aria-label="Trade type breakdown">Trade type chart</canvas></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </details>
-
   <!-- ── Collapsible: Trade Breakdown ─────────────────── -->
-  <details class="dash-panel">
+  <details class="dash-panel widget w-6" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Trade Breakdown</span>
       <span class="dash-panel-meta">Action counts by type</span>
@@ -392,7 +408,7 @@
   </details>
 
   <!-- ── Collapsible: Recent Closed Trades ────────────── -->
-  <details class="dash-panel" open>
+  <details class="dash-panel widget w-12" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Recent Closed Trades</span>
       <span class="dash-panel-meta">Last 30 · sorted by close date</span>
@@ -412,6 +428,11 @@
 </div>
 
 <!-- ===== ANALYTICS ===== -->
+<div class="view" id="view-insights">
+  <div class="view-head"><div><h2>Insights</h2><p class="field-hint">Evaluator, peak performance, tags, risk rules, and per-trade reports. All computed in your browser.</p></div></div>
+  <div id="insRoot"></div>
+</div>
+
 <div class="view" id="view-analytics">
   <div class="an-filterbar" role="group" aria-label="Analytics filters">
     <div class="field"><label for="anYearSelect">Year</label>
@@ -1897,6 +1918,8 @@
 <script src="js/views/analytics.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/manual-trade.js"></script>
+<script src="js/trade-report.js"></script>
+<script src="js/insights.js"></script>
 
 <!-- Global filter (applies date range across all views) -->
 <script src="js/global-filter.js"></script>
@@ -1925,5 +1948,10 @@ if (FS_SUPPORTED) {
 <!-- Fixed bottom status bar -->
 <div class="status-bar" id="fsStatus"></div>
 
+<div id="trScrim" class="tr-scrim" onclick="closeTradeReport()"></div>
+<aside id="trDrawer" class="tr-drawer" role="dialog" aria-modal="true" aria-label="Trade report" aria-hidden="true">
+  <div class="tr-drawer-head"><span class="field-label" style="margin:0">Trade report</span><button id="trClose" class="icon-btn" type="button" onclick="closeTradeReport()" aria-label="Close">✕</button></div>
+  <div id="trBody" class="tr-body"></div>
+</aside>
 </body>
 </html>
