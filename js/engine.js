@@ -373,7 +373,7 @@ function buildPositions() {
       ];
       stockLots[k] = lots;
       let remaining = Math.abs(t.quantity || 0);
-      let totalCost = 0, openFeesAlloc = 0, openDateFirst = null, openPriceWtd = 0, matchedTotal = 0;
+      let totalCost = 0, openFeesAlloc = 0, openDateFirst = null, matchedTotal = 0;
 
       while (remaining > 0 && lots.length > 0) {
         const lot          = lots[0];
@@ -382,7 +382,6 @@ function buildPositions() {
         const perShareCost = lot.costBasis / lot.qty;
         totalCost    += perShareCost * matched;
         openFeesAlloc+= lot.openFees * frac;
-        openPriceWtd += lot.openPrice * matched;
         matchedTotal += matched;
         if (!openDateFirst) openDateFirst = lot.txn.date;
         lot.costBasis -= perShareCost * matched; // keep remaining cost basis accurate
@@ -396,7 +395,7 @@ function buildPositions() {
       // Skip if unmatched (carry-in holdings from before loaded data).
       if (matchedTotal <= 0) { recordUnmatched(t, 'no buy lot for this sale'); continue; }
 
-      const avgOpenPrice = matchedTotal > 0 ? openPriceWtd / matchedTotal : 0;
+      const avgOpenPrice = totalCost / matchedTotal;
       const sellQty = Math.abs(t.quantity || 0) || matchedTotal;
       const matchedFrac = Math.min(1, matchedTotal / sellQty);
       if (claimedSells.has(t.id)) landedSells.add(t.id);
