@@ -806,6 +806,11 @@ async function syncToGoogleDrive(mode) {
     await requestDriveToken('');
     saveLocalBackup();
     await createDriveBackup();
+    // Merge against what's currently on Drive before overwriting — an autosave that races
+    // the initial Drive download (or fires after a failed one) must not erase remote data
+    // that never made it into the in-memory db.
+    const remote = await downloadDriveData(storageMeta.driveFileId).catch(() => null);
+    if (remote) db = mergeDatabases(db, remote);
     await uploadDriveData(storageMeta.driveFileId, sanitizeDB(db));
     unsaved = false;
     if (mode !== 'auto') setFsStatus('✓ Saved to Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
@@ -891,21 +896,24 @@ window.addEventListener('beforeunload', e => {
 // BACKUP — Drive snapshots + localStorage
 // ════════════════════════════════════════════════════════
 const DRIVE_BACKUP_PREFIX = 'tgcapital-backup-';
-const MAX_DRIVE_BACKUPS = 7;
-const MAX_LOCAL_BACKUPS = 5;
+const BACKUP_RETENTION_DAYS = 15;
 const LOCAL_BACKUP_KEY = 'tgcapital_backups_v1';
+
+function sameDay(aIso, bIso) { return aIso.slice(0, 10) === bIso.slice(0, 10); }
 
 function saveLocalBackup() {
   try {
-    const entry = {
-      ts: new Date().toISOString(),
-      n: db.transactions?.length || 0,
-      d: JSON.stringify(sanitizeDB(db)),
-    };
+    const nowIso = new Date().toISOString();
     let backups = [];
     try { backups = JSON.parse(localStorage.getItem(LOCAL_BACKUP_KEY) || '[]'); } catch {}
+    // One backup per calendar day, kept for BACKUP_RETENTION_DAYS — a same-day save replaces
+    // today's backup instead of adding another, so the retention window covers real days,
+    // not just the last few saves (the bug that let today's autosaves wipe older history).
+    if (backups[0] && sameDay(backups[0].ts, nowIso)) backups.shift();
+    const entry = { ts: nowIso, n: db.transactions?.length || 0, d: JSON.stringify(sanitizeDB(db)) };
     backups.unshift(entry);
-    if (backups.length > MAX_LOCAL_BACKUPS) backups.length = MAX_LOCAL_BACKUPS;
+    const cutoff = Date.now() - BACKUP_RETENTION_DAYS * 86400000;
+    backups = backups.filter(b => new Date(b.ts).getTime() >= cutoff);
     try {
       localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(backups));
     } catch {
@@ -924,7 +932,12 @@ function getLocalBackups() {
 async function createDriveBackup() {
   if (!storageMeta.driveFileId) return;
   try {
-    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    const nowIso = new Date().toISOString();
+    // One backup per calendar day: skip if today's already exists, so repeated same-day
+    // autosaves don't crowd out the retention window with duplicates of the same day.
+    const existing = await listDriveBackups();
+    if (existing.some(f => sameDay(f.modifiedTime, nowIso))) { pruneOldDriveBackups(); return; }
+    const ts = nowIso.replace(/[:.]/g, '-');
     const name = DRIVE_BACKUP_PREFIX + ts + '.json';
     const boundary = 'tgcap_bkp_' + Date.now();
     const body =
@@ -962,7 +975,8 @@ async function listDriveBackups() {
 async function pruneOldDriveBackups() {
   try {
     const backups = await listDriveBackups();
-    const toDelete = backups.slice(MAX_DRIVE_BACKUPS);
+    const cutoff = Date.now() - BACKUP_RETENTION_DAYS * 86400000;
+    const toDelete = backups.filter(f => new Date(f.modifiedTime).getTime() < cutoff);
     for (const f of toDelete) {
       try {
         await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}`, { method: 'DELETE' });
@@ -1021,11 +1035,11 @@ async function showDriveHistory() {
 
   body.innerHTML = `
     <div style="margin-bottom:16px;">
-      <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Drive Snapshots (last ${MAX_DRIVE_BACKUPS})</div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Drive Snapshots (one per day, last ${BACKUP_RETENTION_DAYS} days)</div>
       <table style="width:100%;border-collapse:collapse;">${driveRows}</table>
     </div>
     <div>
-      <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Local Snapshots (last ${MAX_LOCAL_BACKUPS})</div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Local Snapshots (one per day, last ${BACKUP_RETENTION_DAYS} days)</div>
       <table style="width:100%;border-collapse:collapse;">${localRows}</table>
     </div>`;
 }
