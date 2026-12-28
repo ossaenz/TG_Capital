@@ -82,6 +82,12 @@ const tests = {
     const t = c.run('sanitizeTransaction(_t)');
     assert.deepEqual([t.quantity, t.price, t.strike, t.amount, t.fees], [1, null, null, 12.5, 0]);
   },
+  'restored journal entries lose markup but keep their id, notes and numbers'() {
+    const c = app(); c._d = { journalEntries: [{ id: "journal_MCDONALD'S <x>", notes: 'if IV < 30 & "calm"', quantity: '<img onerror=x>', price: '2.5', date: '<b>2026-01-02' }], importBatches: [{ id: 'b1', fileName: 'a<b>', total: '<img>', added: 3 }] };
+    const d = c.run('sanitizeDB(_d)'), j = d.journalEntries[0], b = d.importBatches[0];
+    assert.deepEqual([j.id, j.notes, j.quantity, j.price, j.date], ["journal_MCDONALD'S <x>", 'if IV < 30 & "calm"', null, 2.5, 'b2026-01-02']);
+    assert.deepEqual([b.fileName, b.total, b.added], ['ab', null, 3]);
+  },
   'called-away calls are counted; long puts are not assignment exposure'() {
     const c = app();
     c.imp([row('01/05/2026', 'Sell to Open', CALL, 1, 1, 100), row('01/16/2026', 'Assigned', CALL, 1, '', ''), row('01/05/2026', 'Buy to Open', PUT, 1, 1, -100)]);

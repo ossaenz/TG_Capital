@@ -768,7 +768,7 @@ function renderJournalLegRows() {
 
   rows.innerHTML = journalLegDraft.map((id, i) => {
     const options = candidates.map(c =>
-      `<option value="${c.id}" ${c.id === id ? 'selected' : ''} ${c.id !== id && journalLegDraft.includes(c.id) ? 'disabled' : ''}>${esc(_legLabel(c))}</option>`
+      `<option value="${esc(c.id)}" ${c.id === id ? 'selected' : ''} ${c.id !== id && journalLegDraft.includes(c.id) ? 'disabled' : ''}>${esc(_legLabel(c))}</option>`
     ).join('');
     return `
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
