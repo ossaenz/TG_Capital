@@ -17,6 +17,7 @@ import functools
 class COOPHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
+        self.send_header("Cache-Control", "no-cache")  # recheck files on each load, so updates show at once
         super().end_headers()
 
     def log_message(self, fmt, *args):
