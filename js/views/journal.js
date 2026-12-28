@@ -258,8 +258,12 @@ function _jtContract(t) {
 }
 const JT_VIA = { expired: 'Expired', assigned: 'Assigned', exercised: 'Called away', sold: 'Sold', closed: 'Closed' };
 
+const _jtHasShots = r => [r.plan, r.review].some(e => e?.screenshots?.length);
 function _jtStatus({ t, r, needs }) {
-  if (needs) return `<span class="jr-need">${needs === 'plan' ? 'Needs a plan' : 'Needs review'}</span>`;
+  const need = needs === 'plan' ? 'Needs a plan' : 'Needs review';
+  // Say what is already saved, so a part-written record never looks lost.
+  const saved = [r.planned && 'Plan', (t.open ? noteParts(r.plan).own : r.openNote) && 'Note', _jtHasShots(r) && 'Screenshots'].filter(Boolean).join(', ').toLowerCase();
+  if (needs) return `<span class="jr-need">${need}</span>${saved ? `<div class="jr-sub">Saved: ${saved}</div>` : ''}`;
   return t.open ? 'Plan written' : r.planned ? 'Plan and review' : 'Reviewed, no plan';
 }
 
@@ -333,7 +337,7 @@ function jdSave(ev) {
   if (!hours && !notes.trim() && !journalPage('day', date)) { toast('Enter the hours or what you worked on.', 'warn'); return false; }
   journalSet(journalPage('day', date, true), { minutes: hours ? Math.round(hours * 60) : null, notes });
   saveDB(db);
-  toast('Day saved.', 'ok', 1800);
+  savedToast('Day');
   renderJournalDays();
   return false;
 }
@@ -430,7 +434,7 @@ function saveTradeNote(ev) {
   const chosen = val('tradeStrategy') === 'Other' ? val('tradeStrategyCustom') : val('tradeStrategy');
   journalSet(main, { notes: val('tradeNotes'), screenshots: shots, strategy: chosen }, at);
   saveDB(db);
-  toast('Trade saved.', 'ok', 1800);
+  savedToast('Trade');
   closeModal('tradeModal');
   VIEW_RENDER[currentView]();   // the window opens from the journal and from Journal Report
   return false;
@@ -866,7 +870,7 @@ function saveJournalEntry() {
   journalSet(currentJournalEntry, { notes: document.getElementById('journalNotes').value, strategy, screenshots: journalShotDraft });
   _applyJournalLegs();
   saveDB(db);
-  addLog('Journal entry saved', 'success');
+  savedToast('Order note');
   closeJournalModal();
   renderJournal();
 }

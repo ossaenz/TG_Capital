@@ -1,5 +1,5 @@
 // One "Period" menu for every From/To date pair, found by id: <x>DateStart/<x>DateEnd or <x>DateFrom/<x>DateTo.
-// The two date inputs hold the range that the views read; they are only shown for "Custom dates".
+// The two date inputs hold the range that the views read. They stay visible, so any range can be typed directly.
 
 /** Menu groups: [group label, [[text, start, end], ...]]. No two entries mean the same range. */
 function periodOptions(dates, today) {
@@ -28,8 +28,6 @@ function _periodSync(p) {
   const v = `${p.a.value}|${p.b.value}`;
   p.sel.value = p.custom ? 'custom' : v;
   if (p.sel.selectedIndex < 0) p.sel.value = 'custom';
-  const show = p.sel.value === 'custom';
-  for (const el of [p.a, p.b]) el.parentNode.classList.toggle('period-off', !show);
   p.a.max = p.b.value; p.b.min = p.a.value;
 }
 
@@ -38,7 +36,7 @@ function refreshPeriods() {
   const groups = periodOptions(db.transactions.map(t => t.date), todayISO());
   const html = '<option value="|">All time</option>' + groups.map(([label, items]) =>
     `<optgroup label="${label}">${items.map(([t, s, e]) => `<option value="${s}|${e}">${t}</option>`).join('')}</optgroup>`).join('')
-    + '<option value="custom">Custom dates…</option>';
+    + '<option value="custom">Custom dates</option>';
   for (const p of _periods) { p.sel.innerHTML = html; _periodSync(p); }
 }
 

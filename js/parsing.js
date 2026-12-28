@@ -345,7 +345,7 @@ function normalizeRow(raw, batchId) {
 }
 
 function importRecords(rawRows, fileName, batchId) {
-  db = sanitizeDB(db);
+  setDB(sanitizeDB(db));
   const existingIds = new Set(db.transactions.map(t => t.id));
   let added = 0, dupes = 0;
   const newTxns = [];

@@ -136,7 +136,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--c-accent); outli
 .main select, .main input:not([type=checkbox]):not([type=radio]) { padding: 5px 9px; }
 .main .btn, .main .filter-btn { min-height: 34px; padding: 5px 12px; font-size: 13px; }
 .main td .btn { min-height: 28px; padding: 3px 10px; }
-.period-off { display: none !important; }
 .main .date-preset { max-width: none; font-size: 13px; }
 .main select, .main input:not([type=checkbox]):not([type=radio]) { background-color: var(--c-surface); border-color: var(--c-border-hi); border-radius: var(--r); }
 .main .seg-ctrl { align-items: stretch; }
@@ -187,6 +186,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--c-accent); outli
   .rpt-kpi-label, .rpt-kpi-val, .rpt-section-title { color: #000 !important; }
   .rpt-kpi { padding: 8px; }
 }
+
+#closeSaveModal [hidden] { display: none; }
+#closeSaveBody p { margin: 0 0 12px; } #closeSaveBody .jr-sub { margin: 12px 0 0; }
 
 /* ── Trade journal ── */
 .jr-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 14px; }

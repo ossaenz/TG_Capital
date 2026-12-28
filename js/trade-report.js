@@ -147,7 +147,7 @@ function renderTradeReport(t) {
 function _trPersist(msg) {
   saveDB(db);
   if (typeof renderInsights === 'function' && document.getElementById('view-insights')?.classList.contains('active')) renderInsights();
-  if (msg) toast(msg, 'ok', 1800);
+  if (msg) savedToast(msg);
 }
 
 function trToggleTag(tag) {
@@ -172,7 +172,7 @@ function trSaveNotes() {
   const t = _trCurrentKey && trFind(_trCurrentKey); if (!t) return;
   const e = trCloseEntry(t, true);
   journalSet(e, { notes: (document.getElementById('trNotes').value || '').slice(0, 5000) });
-  _trPersist('Notes saved.');
+  _trPersist('Notes');
 }
 
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && _trCurrentKey) closeTradeReport(); });

@@ -15,6 +15,7 @@ function app() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), c, { filename: f + '.js' });
   vm.runInContext("var dashboardInstruments = 'all'", c);
   c.run = src => vm.runInContext(src, c);
+  c.run('toast = () => {}');
   c.imp = rows => { c._rows = rows; return c.run("importRecords(_rows, 'f.csv', 'b' + Math.random())"); };
   return c;
 }
@@ -47,6 +48,25 @@ const tests = {
     assert.deepEqual([g().n, g().wins, g().net, g().reviewed], [2, 1, -100, 0]);
     c.run("journalSet(db.journalEntries.find(e => e.action === 'Expired'), { lesson: 'Smaller size' })");
     assert.equal(g().reviewed, 1);
+  },
+  async 'text written after a Drive save is kept, and a slow save never overwrites a newer one'() {
+    const c = app(); c.imp([row('01/05/2026', 'Sell to Open', PUT, 1, 1, 100)]);
+    c.run(`var toasts = [], remote = JSON.parse(JSON.stringify(db)), waits = [40, 0]; toast = m => toasts.push(m);
+      storageMeta.driveFileId = 'x'; ensureDriveToken = async () => {}; createDriveBackup = async () => {};
+      downloadDriveData = async () => JSON.parse(JSON.stringify(remote));
+      uploadDriveData = async (id, d) => { const s = JSON.stringify(d), ms = waits.shift() || 0; await new Promise(r => later(r, ms)); remote = JSON.parse(s); };
+      var held = db.journalEntries[0];`.replace('later', 'window.later'));
+    c.later = setTimeout;
+    c.run("journalSet(held, { reason: 'first' }); saveDB(db)"); const slow = c.run("syncToGoogleDrive('auto')");
+    await new Promise(r => setTimeout(r, 10));
+    c.run("journalSet(held, { reason: 'second' }); saveDB(db)"); const fast = c.run("syncToGoogleDrive('auto')");
+    await slow; assert.equal(c.run('unsaved'), true);
+    await fast; assert.equal(c.run('unsaved'), false);
+    assert.equal(c.run('db.journalEntries[0] === held'), true);
+    assert.equal(c.run('remote.journalEntries[0].reason'), 'second');
+    assert.equal(c.run('missingCopies().join()'), 'file');   // Drive has it, this computer does not
+    c.run("downloadDriveData = async () => { throw new Error('offline'); }; saveDB(db)"); await c.run("syncToGoogleDrive('auto')");
+    assert.equal(c.run('unsaved'), true); assert.match(c.run('toasts.at(-1)'), /Not saved to Drive yet/);
   },
   'journal edits made on two devices are both kept'() {
     const c = app(), m = (a, b) => { c._a = a; c._b = b; return JSON.parse(c.run('JSON.stringify(mergeJournalEntry(_a, _b))')); };

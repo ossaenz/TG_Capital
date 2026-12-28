@@ -29,6 +29,7 @@ function downloadBackup() {
   if (!db.transactions.length && !db.journalEntries.length) { toast('Nothing to back up yet — import data first.', 'warn'); return; }
   const env = backupEnvelope();
   downloadText(`tgcapital-backup-${todayISO()}.json`, JSON.stringify(env), 'application/json');
+  savedRev.file = saveRev;
   storageMeta.lastBackupAt = env.exportedAt; saveStorageMeta();
   renderBackupStatus();
   toast(`Backup downloaded: ${env.counts.transactions.toLocaleString()} transactions, ${env.counts.journalEntries.toLocaleString()} journal entries.`, 'ok');
@@ -151,9 +152,9 @@ function confirmRestore() {
 
   try {
     if (replace) {
-      db = sanitizeDB(incoming);
+      setDB(sanitizeDB(incoming));
     } else {
-      db = mergeDatabases(db, incoming);
+      setDB(mergeDatabases(db, incoming));
     }
     saveDB(db, { replace });
     refreshAll();

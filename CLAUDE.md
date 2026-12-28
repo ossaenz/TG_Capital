@@ -39,7 +39,8 @@ Everything runs in the browser against a single in-memory `db` object
 (`{ transactions, importBatches, journalEntries, version }`), loaded via `js/storage.js`. There is no backend
 API for the main app; persistence is local-file (File System Access API) or Google Drive `appDataFolder`
 (`js/storage.js`), never `localStorage` for trade data (only UI/backend-location metadata goes there — see
-`README.md`).
+`README.md`). Until a change reaches the file or Drive, a copy waits in IndexedDB (`keepDraft()` / `recoverDraft()` in
+`js/storage.js`). Replace `db` through `setDB()`: it keeps journal entry objects alive for lists and windows that hold them.
 
 Script load order in `index.html` matters because everything is global (no modules, no imports):
 `journal-record.js` → `storage.js` → `parsing.js` → `engine.js` → `analytics.js` → `charts.js` → per-view scripts
@@ -61,8 +62,8 @@ call after any mutation to `db`.
   (`tradeRecord()`). Change journal text only through `journalSet()`: it records the date and the earlier text. App-written
   notes ("Auto-note: …") and guessed strategies never count as the trader's. Entries with a `kind` (`day` work log, `tax`
   1099-B figures) are not orders: skip them when listing orders. `cpaPackage()` holds the numbers for `js/views/cpa.js`.
-- `js/date-presets.js` — the single Period menu built for every `<x>DateStart/End` or `<x>DateFrom/To` input pair. Views read
-  the inputs; code that sets a range calls `setPeriod('<x>Date', start, end)`. Do not add year menus or quick-range buttons.
+- `js/date-presets.js` — the single Period menu built for every `<x>DateStart/End` or `<x>DateFrom/To` input pair. The date inputs
+  stay visible beside the menu. Views read the inputs; code that sets a range calls `setPeriod('<x>Date', start, end)`. Do not add year menus or quick-range buttons.
 - When releasing, change `?v=` on the css/js links in `index.html` so browsers drop their saved copies.
 - `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, journal report, CPA package, wash sales, advanced wash sales,
   reports, audit, import). Each exposes a `render<View>()` called from `main.js`.

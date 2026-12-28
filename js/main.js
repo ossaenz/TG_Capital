@@ -62,8 +62,8 @@ showView(VIEW_RENDER[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboa
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBackupModal(); });
 updateDriveAutoToggleUI();
 updateLocalDiskModeUI();
-setTimeout(() => {
+recoverDraft().finally(() => setTimeout(() => {
   maybeAutoConnectDriveOnLoad().catch(err => {
     setFsStatus('! Drive auto-connect failed: ' + err.message, 'var(--red)');
   });
-}, 200);
+}, 200));

@@ -340,14 +340,86 @@ function queueAutoSave(task, label) {
   }, 250);
 }
 
+// ── Never lose an edit ──────────────────────────────────
+/** Replace the ledger but keep each journal entry's object: lists and open windows hold on to them,
+ *  and text written into a discarded copy would be lost. */
+function setDB(next) {
+  const old = new Map(db.journalEntries.map(e => [e.id, e]));
+  next.journalEntries = next.journalEntries.map(e => {
+    const o = old.get(e.id);
+    if (!o || o === e) return e;
+    old.delete(e.id);
+    for (const k of Object.keys(o)) if (!(k in e)) delete o[k];
+    return Object.assign(o, e);
+  });
+  db = next;
+}
+
+// Until a change has reached the file or Drive, a copy waits in this browser and is picked up on the next visit.
+let saveRev = 0, saveChain = Promise.resolve(), draftKeys = ['tab_' + Date.now() + Math.random()];
+function draftStore(run) {
+  if (typeof indexedDB === 'undefined') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('tgcapital', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('unsaved');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('unsaved', 'readwrite'), out = run(tx.objectStore('unsaved'));
+      tx.oncomplete = () => { open.result.close(); resolve(out); };
+      tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
+    };
+  });
+}
+function keepDraft() {
+  draftStore(s => { s.put(db, draftKeys[0]); }).catch(err => toast('This browser could not keep a safety copy (' + err.message + '). Click Save now.', 'err', 8000));
+}
+const savedRev = { drive: 0, file: 0 };   // the last change each copy holds
+let closeAskedRev = 0;                    // the last change the user chose to keep in one place only
+/** Call after a write succeeded. rev is the saveRev that was written: later edits stay marked as unsaved. */
+function markSaved(rev, where) {
+  savedRev[where] = Math.max(savedRev[where], rev);
+  if (rev !== saveRev) return;
+  unsaved = false;
+  const keys = draftKeys;
+  draftStore(s => keys.forEach(k => s.delete(k))).catch(() => {});
+  draftKeys = [keys[0]];
+}
+/** On startup, bring back changes that never reached the file or Drive. */
+async function recoverDraft() {
+  try {
+    const found = await draftStore(s => ({ keys: s.getAllKeys(), values: s.getAll() }));
+    if (!found?.keys.result.length) return;
+    for (const d of found.values.result) setDB(mergeDatabases(db, d));
+    draftKeys.push(...found.keys.result);
+    unsaved = true; saveRev++;
+    keepDraft();
+    refreshAll();
+    toast('Recovered changes that were not saved last time. Click Save to keep them.', 'warn', 8000);
+  } catch (err) { console.warn('Could not check for unsaved changes:', err.message); }
+}
+/** Tell the user what a save really did. */
+function savedToast(what) {
+  const linked = fileHandle || (storageMeta.driveFileId && storageMeta.localDiskMode !== true);
+  toast(linked ? what + ' saved.' : what + ' saved in this browser only. Click Save to keep a permanent copy.', linked ? 'ok' : 'warn', linked ? 1800 : 5000);
+}
+function saveFailed(where, err) {
+  setFsStatus('! ' + where + ' save failed: ' + err.message, 'var(--red)');
+  toast('Not saved to ' + where + ' yet: ' + err.message + '. Your changes are kept in this browser. Click Save to try again.', 'err', 10000);
+}
+/** One write at a time, so a slow older save can never land on top of a newer one. */
+function inTurn(task) { return (saveChain = saveChain.then(task, task)); }
+
 // ── Write ───────────────────────────────────────────────
 /** replace: true when the user removed data. A merge with the Drive copy would bring it straight back. */
 function saveDB(data, { replace = false } = {}) {
-  db = sanitizeDB(data);
+  setDB(sanitizeDB(data));
   unsaved = true;             // cleared only once a write has actually succeeded
+  saveRev++;
+  keepDraft();
   if (replace) driveReplace = true;
+  const toDrive = storageMeta.driveFileId && storageMeta.localDiskMode !== true;
   if (fileHandle) {
-    queueAutoSave(() => writeToDisk(db), 'file');
+    queueAutoSave(() => Promise.all([writeToDisk(), toDrive && syncToGoogleDrive('auto')]), 'file');
     return;
   }
 
@@ -369,20 +441,22 @@ function saveDB(data, { replace = false } = {}) {
 }
 
 // ── Disk write ───────────────────────────────────────────
-async function writeToDisk(data) {
+function writeToDisk() { return inTurn(_writeToDisk); }
+async function _writeToDisk() {
   if (!fileHandle) return;
   try {
     saveLocalBackup();
+    const rev = saveRev, text = JSON.stringify(db, null, 2);
     const writable = await fileHandle.createWritable();
-    await writable.write(JSON.stringify(data, null, 2));
+    await writable.write(text);
     await writable.close();
     storageMeta.preferredBackend = 'file';
     storageMeta.localFileName = fileHandle.name || storageMeta.localFileName;
     saveStorageMeta();
-    unsaved = false;
+    markSaved(rev, 'file');
     setFsStatus('✓ Saved — ' + new Date().toLocaleTimeString(), 'var(--green)');
   } catch (err) {
-    setFsStatus('⚠ Save failed: ' + err.message, 'var(--red)');
+    saveFailed('file', err);
   }
 }
 
@@ -411,7 +485,7 @@ async function openDataFile() {
         addLog(`Database now has: ${db.transactions.length} transactions`, 'info');
         storageMeta.preferredBackend = 'file';
         saveStorageMeta();
-        unsaved = true;
+        saveDB(db);
         refreshAll();
         return;
       }
@@ -435,7 +509,7 @@ async function openDataFile() {
             const coerced = coerceJSONToDB(parsed, fileName);
             if (!coerced) throw new Error('Invalid format');
             const beforeCount = db.transactions.length;
-            db = mergeDatabases(db, coerced);
+            setDB(mergeDatabases(db, coerced));
             const added = db.transactions.length - beforeCount, dupes = coerced.transactions.length - added;
             totalAdded += added;
             totalDupes += dupes;
@@ -474,7 +548,7 @@ async function saveDataFile() {
       }
       storageMeta.preferredBackend = 'file';
       saveStorageMeta();
-      await writeToDisk(db);
+      await writeToDisk();
     } catch (err) {
       if (err.name !== 'AbortError') setFsStatus('⚠ ' + err.message, 'var(--red)');
     }
@@ -482,7 +556,7 @@ async function saveDataFile() {
   }
 
   if (storageMeta.preferredBackend === 'drive' && storageMeta.driveFileId) {
-    await syncToGoogleDrive('manual');   // reports its own success or failure
+    await Promise.all([syncToGoogleDrive('manual'), writeToDisk()]);   // each reports its own success or failure
     return;
   }
 
@@ -506,7 +580,7 @@ async function saveDataFile() {
       storageMeta.preferredBackend = 'file';
       saveStorageMeta();
     }
-    await writeToDisk(db);
+    await Promise.all([writeToDisk(), storageMeta.driveFileId && syncToGoogleDrive('manual')]);
   } catch (err) {
     if (err.name !== 'AbortError') setFsStatus('⚠ ' + err.message, 'var(--red)');
   }
@@ -549,7 +623,7 @@ function updateBackendBadge() {
     border = 'var(--green)';
   } else if (storageMeta.driveFileId) {
     label = driveAccessToken ? 'Backend: drive active' : 'Backend: drive linked';
-    fg = '#a8c8f8';
+    fg = 'var(--accent)';
     bg = 'var(--accent-dim)';
     border = 'var(--accent)';
   } else if (storageMeta.preferredBackend === 'file' && storageMeta.localFileName) {
@@ -742,9 +816,10 @@ async function connectGoogleDrive() {
     saveStorageMeta();
 
     const remote = await downloadDriveData(file.id);
-    db = mergeDatabases(db, remote);
+    setDB(mergeDatabases(db, remote));
+    const rev = saveRev;
     await uploadDriveData(file.id, db);
-    unsaved = false;
+    markSaved(rev, 'drive');
     driveLoaded = true;
     setFsStatus('✓ Drive linked: ' + (file.name || DRIVE_DATA_FILE_NAME), 'var(--green)');
     refreshAll();
@@ -755,7 +830,8 @@ async function connectGoogleDrive() {
   }
 }
 
-async function syncToGoogleDrive(mode) {
+function syncToGoogleDrive(mode) { return inTurn(() => _syncToGoogleDrive(mode)); }
+async function _syncToGoogleDrive(mode) {
   const replacing = driveReplace;
   if (storageMeta.localDiskMode === true) {
     if (mode !== 'auto') setFsStatus('Local Disk Mode is ON. Drive save is disabled.', 'var(--amber)');
@@ -774,16 +850,17 @@ async function syncToGoogleDrive(mode) {
     await createDriveBackup(remote, replacing);
     const overwrite = replacing && driveLoaded;
     const before = db.transactions.length;
-    if (!overwrite) db = mergeDatabases(db, remote);
+    if (!overwrite) setDB(mergeDatabases(db, remote));
+    const rev = saveRev;
     await uploadDriveData(storageMeta.driveFileId, sanitizeDB(db));
-    unsaved = false;
+    markSaved(rev, 'drive');
     driveLoaded = true;
     if (db.transactions.length !== before) refreshAll();
     if (replacing && !overwrite) setFsStatus('! Saved, but merged with Drive data this session had not loaded yet. Check your deletion and repeat it if needed.', 'var(--amber)');
     else setFsStatus('✓ Saved to Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
   } catch (err) {
     driveReplace = driveReplace || replacing;
-    setFsStatus('! Drive save failed: ' + err.message, 'var(--red)');
+    saveFailed('Drive', err);
   }
 }
 
@@ -807,9 +884,10 @@ async function syncFromGoogleDrive() {
     }
 
     const remote = await downloadDriveData(storageMeta.driveFileId);
-    db = mergeDatabases(db, remote);
+    setDB(mergeDatabases(db, remote));
     driveLoaded = true;
     setFsStatus('✓ Synced from Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
+    if (unsaved) saveDB(db);   // changes made or recovered before Drive was reachable
     refreshAll();
     return true;
   } catch (err) {
@@ -853,9 +931,43 @@ async function maybeAutoConnectDriveOnLoad() {
 }
 
 // ── Warn on unsaved close ────────────────────────────────
+/** Copies that don't hold the latest change yet. */
+function missingCopies() {
+  if (closeAskedRev === saveRev) return [];
+  return ['drive', 'file'].filter(k => savedRev[k] < saveRev && !(k === 'drive' && storageMeta.localDiskMode === true));
+}
+// Browsers only allow their own "Leave site?" box here. The timer runs if the user decides to stay.
 window.addEventListener('beforeunload', e => {
-  if (unsaved) { e.preventDefault(); e.returnValue = ''; }
+  if (!missingCopies().length) return;
+  e.preventDefault(); e.returnValue = '';
+  setTimeout(openCloseSave, 0);
 });
+
+function openCloseSave() {
+  renderCloseSave();
+  if (document.getElementById('closeSaveModal').hidden) openModal('closeSaveModal');
+}
+function renderCloseSave(done) {
+  const missing = missingCopies(), line = (k, label) => `<div><dt>${label}</dt><dd>${savedRev[k] >= saveRev ? 'Up to date' : 'Missing your latest changes'}</dd></div>`;
+  document.getElementById('closeSaveBody').innerHTML = `<p>${!missing.length ? 'You can close this tab now.' : done ? 'One copy is still missing. ' + esc(document.getElementById('fsStatus').textContent) : 'Keep your latest changes in two places before you close.'}</p>
+    <dl class="jr-facts">${storageMeta.localDiskMode === true ? '' : line('drive', 'Google Drive')}${line('file', 'This computer')}</dl>`
+    + (fileHandle ? '' : '<p class="jr-sub">The copy on this computer is a dated backup in your Downloads folder.</p>');
+  for (const id of ['closeSaveBoth', 'closeSaveFile']) document.getElementById(id).hidden = !missing.length;
+}
+async function closeSave(both) {
+  const box = document.querySelectorAll('#closeSaveModal button'), rev = saveRev;
+  box.forEach(b => { b.disabled = true; });
+  try {
+    // Drive starts first: its sign-in window has to open directly from the click.
+    const drive = both && savedRev.drive < rev && storageMeta.localDiskMode !== true ? syncToGoogleDrive('manual') : null;
+    if (savedRev.file < rev) { if (fileHandle) await writeToDisk(); else downloadBackup(); }
+    await drive;
+    if (!both && savedRev.file >= rev) closeAskedRev = rev;
+  } finally {
+    box.forEach(b => { b.disabled = false; });
+    renderCloseSave(true);
+  }
+}
 
 // ════════════════════════════════════════════════════════
 // BACKUP — Drive snapshots + localStorage
@@ -1021,7 +1133,7 @@ async function restoreDriveBackup(fileId) {
     const res  = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
     const data = await res.json();
     saveLocalBackup();
-    db = sanitizeDB(data);
+    setDB(sanitizeDB(data));
     saveDB(db, { replace: true });
     refreshAll();
     closeBackupModal();
