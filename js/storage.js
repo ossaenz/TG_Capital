@@ -17,6 +17,9 @@ let storageMeta = loadStorageMeta();
 let appConfig = null;
 let gapiClientReady = false;
 let driveAccessToken = null;
+let driveTokenAt = 0;         // when the token was issued; Google expires it after an hour
+let driveLoaded = false;      // this session has seen what is on Drive
+let driveReplace = false;     // next Drive save must overwrite, not merge (user deleted or restored data)
 
 function createEmptyDB() {
   return { transactions: [], importBatches: [], journalEntries: [], version: 4 };
@@ -80,7 +83,7 @@ function coerceJSONToDB(parsed, sourceName) {
       if (!t.symbol && !t.action) continue;
       imported.push(t);
     }
-    temp.transactions = dedupeTransactions(imported);
+    temp.transactions = dedupeTransactions(numberRepeats(imported));
     temp.importBatches.push({
       id: batchId,
       fileName: sourceName,
@@ -193,6 +196,7 @@ function loadStorageMeta() {
       localFileName: parsed.localFileName || null,
       autoDriveConnect: parsed.autoDriveConnect !== false,
       localDiskMode: parsed.localDiskMode === true,
+      lastBackupAt: parsed.lastBackupAt || null,
     };
   } catch {
     return { preferredBackend: null, driveFileId: null, driveFileName: null, localFileName: null, autoDriveConnect: true, localDiskMode: false };
@@ -337,8 +341,11 @@ function queueAutoSave(task, label) {
 }
 
 // ── Write ───────────────────────────────────────────────
-function saveDB(data) {
+/** replace: true when the user removed data. A merge with the Drive copy would bring it straight back. */
+function saveDB(data, { replace = false } = {}) {
   db = sanitizeDB(data);
+  unsaved = true;             // cleared only once a write has actually succeeded
+  if (replace) driveReplace = true;
   if (fileHandle) {
     queueAutoSave(() => writeToDisk(db), 'file');
     return;
@@ -346,7 +353,6 @@ function saveDB(data) {
 
   if (storageMeta.localDiskMode === true) {
     setFsStatus('! Local Disk Mode is ON. Click 💾 Save to write to local file.', 'var(--amber)');
-    unsaved = true;
     return;
   }
 
@@ -360,7 +366,6 @@ function saveDB(data) {
   } else {
     setFsStatus('! Unsaved. Click Save (file) or Connect Drive.', 'var(--amber)');
   }
-  unsaved = true;
 }
 
 // ── Disk write ───────────────────────────────────────────
@@ -429,39 +434,14 @@ async function openDataFile() {
             const parsed = JSON.parse(text);
             const coerced = coerceJSONToDB(parsed, fileName);
             if (!coerced) throw new Error('Invalid format');
-            // Merge: append transactions not already present (use strict ID-based dedup)
             const beforeCount = db.transactions.length;
-            const existingIds = new Set(db.transactions.map(t => t.id));
-            for (const txn of coerced.transactions || []) {
-              if (existingIds.has(txn.id)) {
-                totalDupes++;
-              } else {
-                db.transactions.push(txn);
-                existingIds.add(txn.id);
-                totalAdded++;
-              }
-            }
-            // CRITICAL: Deduplicate after JSON merge (matches CSV import behavior)
-            db.transactions = dedupeTransactions(db.transactions);
-
-            // Merge journal entries and import batches too — previously only
-            // transactions were restored here, silently dropping saved notes.
-            const journalById = new Map(db.journalEntries.map(j => [j.id, j]));
-            for (const entry of coerced.journalEntries || []) {
-              journalById.set(entry.id, entry); // file's saved version wins for matching ids
-            }
-            db.journalEntries = Array.from(journalById.values());
-
-            const batchIds = new Set(db.importBatches.map(b => b.id));
-            for (const batch of coerced.importBatches || []) {
-              if (batch?.id && !batchIds.has(batch.id)) {
-                db.importBatches.push(batch);
-                batchIds.add(batch.id);
-              }
-            }
+            db = mergeDatabases(db, coerced);
+            const added = db.transactions.length - beforeCount, dupes = coerced.transactions.length - added;
+            totalAdded += added;
+            totalDupes += dupes;
 
             totalRows += coerced.transactions?.length || 0;
-            addLog(`✓ ${fileName}: ${coerced.transactions?.length || 0} records (${totalAdded - (beforeCount > 0 ? totalAdded - (coerced.transactions?.length || 0) : totalAdded)} new, ${totalDupes} dupes)`, 'ok');
+            addLog(`✓ ${fileName}: ${coerced.transactions.length} records (${added} new, ${dupes} dupes)`, 'ok');
           }
         } catch (err) {
           addLog(`✗ ${fileName}: ${err.message}`, 'err');
@@ -502,23 +482,13 @@ async function saveDataFile() {
   }
 
   if (storageMeta.preferredBackend === 'drive' && storageMeta.driveFileId) {
-    try {
-      await syncToGoogleDrive('manual');
-      setFsStatus('✓ Synced to Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
-    } catch (err) {
-      setFsStatus('! Drive save failed: ' + err.message, 'var(--red)');
-    }
+    await syncToGoogleDrive('manual');   // reports its own success or failure
     return;
   }
 
   if (!FS_SUPPORTED) {
     if (storageMeta.driveFileId) {
-      try {
-        await syncToGoogleDrive('manual');
-        setFsStatus('✓ Synced to Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
-      } catch (err) {
-        setFsStatus('! Drive save failed: ' + err.message, 'var(--red)');
-      }
+      await syncToGoogleDrive('manual');
     } else {
       exportJSON();
     }
@@ -605,23 +575,6 @@ function updateBackendBadge() {
   }
 }
 
-function waitForGoogleGlobals() {
-  return new Promise((resolve, reject) => {
-    const started = Date.now();
-    const iv = setInterval(() => {
-      if (window.gapi && window.google && window.google.accounts) {
-        clearInterval(iv);
-        resolve();
-        return;
-      }
-      if (Date.now() - started > 15000) {
-        clearInterval(iv);
-        reject(new Error('Google API scripts did not load.'));
-      }
-    }, 100);
-  });
-}
-
 async function ensureGoogleDriveReady() {
   if (gapiClientReady) return;
 
@@ -697,10 +650,16 @@ async function requestDriveToken(prompt) {
         return;
       }
       driveAccessToken = evt.data.token;
+      driveTokenAt = Date.now();
       resolve(driveAccessToken);
     }
     window.addEventListener('message', onMessage);
   });
+}
+
+/** Reuse the current token: a new one needs a popup, which browsers block outside a click (so on every autosave). */
+async function ensureDriveToken() {
+  if (!driveAccessToken || Date.now() - driveTokenAt > 50 * 60000) await requestDriveToken('');
 }
 
 async function driveFetch(url, options = {}) {
@@ -708,6 +667,7 @@ async function driveFetch(url, options = {}) {
   const headers = Object.assign({}, options.headers || {}, { Authorization: 'Bearer ' + driveAccessToken });
   const res = await fetch(url, Object.assign({}, options, { headers }));
   if (!res.ok) {
+    if (res.status === 401) driveAccessToken = null;
     let detail = '';
     try { detail = await res.text(); } catch {}
     throw new Error('Drive API error ' + res.status + (detail ? ' ' + detail : ''));
@@ -785,15 +745,18 @@ async function connectGoogleDrive() {
     db = mergeDatabases(db, remote);
     await uploadDriveData(file.id, db);
     unsaved = false;
+    driveLoaded = true;
     setFsStatus('✓ Drive linked: ' + (file.name || DRIVE_DATA_FILE_NAME), 'var(--green)');
     refreshAll();
     addLog('Google Drive linked and synced (' + db.transactions.length + ' records)', 'ok');
+    return true;
   } catch (err) {
     setFsStatus('! Drive link failed: ' + err.message, 'var(--red)');
   }
 }
 
 async function syncToGoogleDrive(mode) {
+  const replacing = driveReplace;
   if (storageMeta.localDiskMode === true) {
     if (mode !== 'auto') setFsStatus('Local Disk Mode is ON. Drive save is disabled.', 'var(--amber)');
     return;
@@ -803,18 +766,23 @@ async function syncToGoogleDrive(mode) {
       await connectGoogleDrive();
       return;
     }
-    await requestDriveToken('');
+    driveReplace = false;
+    await ensureDriveToken();
     saveLocalBackup();
-    await createDriveBackup();
-    // Merge against what's currently on Drive before overwriting — an autosave that races
-    // the initial Drive download (or fires after a failed one) must not erase remote data
-    // that never made it into the in-memory db.
-    const remote = await downloadDriveData(storageMeta.driveFileId).catch(() => null);
-    if (remote) db = mergeDatabases(db, remote);
+    // If the Drive copy can't be read, stop: overwriting it blind could erase data that never reached this session.
+    const remote = await downloadDriveData(storageMeta.driveFileId);
+    await createDriveBackup(remote, replacing);
+    const overwrite = replacing && driveLoaded;
+    const before = db.transactions.length;
+    if (!overwrite) db = mergeDatabases(db, remote);
     await uploadDriveData(storageMeta.driveFileId, sanitizeDB(db));
     unsaved = false;
-    if (mode !== 'auto') setFsStatus('✓ Saved to Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
+    driveLoaded = true;
+    if (db.transactions.length !== before) refreshAll();
+    if (replacing && !overwrite) setFsStatus('! Saved, but merged with Drive data this session had not loaded yet. Check your deletion and repeat it if needed.', 'var(--amber)');
+    else setFsStatus('✓ Saved to Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
   } catch (err) {
+    driveReplace = driveReplace || replacing;
     setFsStatus('! Drive save failed: ' + err.message, 'var(--red)');
   }
 }
@@ -825,7 +793,7 @@ async function syncFromGoogleDrive() {
     return;
   }
   try {
-    await requestDriveToken('');
+    await ensureDriveToken();
     if (!storageMeta.driveFileId) {
       const file = await findDriveDataFile();
       if (!file) {
@@ -840,9 +808,10 @@ async function syncFromGoogleDrive() {
 
     const remote = await downloadDriveData(storageMeta.driveFileId);
     db = mergeDatabases(db, remote);
-    unsaved = false;
+    driveLoaded = true;
     setFsStatus('✓ Synced from Drive — ' + new Date().toLocaleTimeString(), 'var(--green)');
     refreshAll();
+    return true;
   } catch (err) {
     setFsStatus('! Drive sync failed: ' + err.message, 'var(--red)');
   }
@@ -858,12 +827,10 @@ async function maybeAutoConnectDriveOnLoad() {
 
   if (storageMeta.autoDriveConnect !== false) {
     if (storageMeta.driveFileId) {
-      await syncFromGoogleDrive();
-      setFsStatus('✓ Drive connected and restored — auto-save to Drive is active', 'var(--green)');
+      if (await syncFromGoogleDrive()) setFsStatus('✓ Drive connected and restored — auto-save to Drive is active', 'var(--green)');
       return;
     }
-    await connectGoogleDrive();
-    setFsStatus('✓ Drive connected — auto-save to Drive is active', 'var(--green)');
+    if (await connectGoogleDrive()) setFsStatus('✓ Drive connected — auto-save to Drive is active', 'var(--green)');
     return;
   }
 
@@ -878,13 +845,11 @@ async function maybeAutoConnectDriveOnLoad() {
   }
 
   if (storageMeta.driveFileId) {
-    await syncFromGoogleDrive();
-    setFsStatus('✓ Drive connected and restored — auto-save to Drive is active', 'var(--green)');
+    if (await syncFromGoogleDrive()) setFsStatus('✓ Drive connected and restored — auto-save to Drive is active', 'var(--green)');
     return;
   }
 
-  await connectGoogleDrive();
-  setFsStatus('✓ Drive connected — auto-save to Drive is active', 'var(--green)');
+  if (await connectGoogleDrive()) setFsStatus('✓ Drive connected — auto-save to Drive is active', 'var(--green)');
 }
 
 // ── Warn on unsaved close ────────────────────────────────
@@ -909,16 +874,16 @@ function saveLocalBackup() {
     // One backup per calendar day, kept for BACKUP_RETENTION_DAYS — a same-day save replaces
     // today's backup instead of adding another, so the retention window covers real days,
     // not just the last few saves (the bug that let today's autosaves wipe older history).
-    if (backups[0] && sameDay(backups[0].ts, nowIso)) backups.shift();
     const entry = { ts: nowIso, n: db.transactions?.length || 0, d: JSON.stringify(sanitizeDB(db)) };
+    // Keep today's earlier backup if it held more: that is the copy to go back to after a deletion.
+    if (backups[0] && sameDay(backups[0].ts, nowIso) && backups[0].n <= entry.n) backups.shift();
     backups.unshift(entry);
     const cutoff = Date.now() - BACKUP_RETENTION_DAYS * 86400000;
     backups = backups.filter(b => new Date(b.ts).getTime() >= cutoff);
-    try {
-      localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(backups));
-    } catch {
-      // If storage is full, try keeping just the newest one
-      try { localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify([entry])); } catch {}
+    // Browser storage is small (about 5 MB): drop the oldest snapshots until the rest fit.
+    for (;;) {
+      try { localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(backups)); break; }
+      catch (err) { if (backups.length <= 1) throw err; backups.pop(); }
     }
   } catch (err) {
     console.warn('Local backup failed:', err.message);
@@ -929,14 +894,15 @@ function getLocalBackups() {
   try { return JSON.parse(localStorage.getItem(LOCAL_BACKUP_KEY) || '[]'); } catch { return []; }
 }
 
-async function createDriveBackup() {
+/** Snapshot what is on Drive now, before it is overwritten. Daily; always (and it must succeed) when `force`. */
+async function createDriveBackup(remote, force) {
   if (!storageMeta.driveFileId) return;
   try {
     const nowIso = new Date().toISOString();
     // One backup per calendar day: skip if today's already exists, so repeated same-day
     // autosaves don't crowd out the retention window with duplicates of the same day.
     const existing = await listDriveBackups();
-    if (existing.some(f => sameDay(f.modifiedTime, nowIso))) { pruneOldDriveBackups(); return; }
+    if (!force && existing.some(f => sameDay(f.modifiedTime, nowIso))) { pruneOldDriveBackups(); return; }
     const ts = nowIso.replace(/[:.]/g, '-');
     const name = DRIVE_BACKUP_PREFIX + ts + '.json';
     const boundary = 'tgcap_bkp_' + Date.now();
@@ -946,7 +912,7 @@ async function createDriveBackup() {
       JSON.stringify({ name, parents: ['appDataFolder'] }) + '\r\n' +
       '--' + boundary + '\r\n' +
       'Content-Type: application/json\r\n\r\n' +
-      JSON.stringify(sanitizeDB(db)) + '\r\n' +
+      JSON.stringify(remote) + '\r\n' +
       '--' + boundary + '--';
     await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
       method: 'POST',
@@ -955,6 +921,7 @@ async function createDriveBackup() {
     });
     pruneOldDriveBackups();
   } catch (err) {
+    if (force) throw new Error('could not back up the Drive copy first (' + err.message + ')');
     console.warn('Drive backup failed:', err.message);
   }
 }
@@ -962,7 +929,7 @@ async function createDriveBackup() {
 async function listDriveBackups() {
   const params = new URLSearchParams({
     spaces: 'appDataFolder',
-    pageSize: '20',
+    pageSize: '100',
     fields: 'files(id,name,modifiedTime)',
     q: `name contains '${DRIVE_BACKUP_PREFIX}' and trashed=false`,
     orderBy: 'modifiedTime desc',
@@ -1035,11 +1002,11 @@ async function showDriveHistory() {
 
   body.innerHTML = `
     <div style="margin-bottom:16px;">
-      <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Drive Snapshots (one per day, last ${BACKUP_RETENTION_DAYS} days)</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Drive Snapshots (one per day, last ${BACKUP_RETENTION_DAYS} days)</div>
       <table style="width:100%;border-collapse:collapse;">${driveRows}</table>
     </div>
     <div>
-      <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Local Snapshots (one per day, last ${BACKUP_RETENTION_DAYS} days)</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;font-family:var(--mono);">Local Snapshots (one per day, last ${BACKUP_RETENTION_DAYS} days)</div>
       <table style="width:100%;border-collapse:collapse;">${localRows}</table>
     </div>`;
 }
@@ -1053,8 +1020,9 @@ async function restoreDriveBackup(fileId) {
   try {
     const res  = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
     const data = await res.json();
+    saveLocalBackup();
     db = sanitizeDB(data);
-    saveDB(db);
+    saveDB(db, { replace: true });
     refreshAll();
     closeBackupModal();
     setFsStatus('✓ Snapshot restored — ' + new Date().toLocaleTimeString(), 'var(--green)');
@@ -1069,8 +1037,10 @@ function restoreLocalBackup(index) {
   if (!entry) return;
   if (!confirm(`Restore local snapshot from ${new Date(entry.ts).toLocaleString()} (${entry.n} transactions)?`)) return;
   try {
-    db = sanitizeDB(JSON.parse(entry.d));
-    saveDB(db);
+    const restored = sanitizeDB(JSON.parse(entry.d));
+    saveLocalBackup();
+    db = restored;
+    saveDB(db, { replace: true });
     refreshAll();
     closeBackupModal();
     setFsStatus('✓ Local snapshot restored — ' + new Date().toLocaleTimeString(), 'var(--green)');

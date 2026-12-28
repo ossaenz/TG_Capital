@@ -1,3 +1,5 @@
+tblRegister('auditTable', () => renderAudit(), { pageSize: 100 });
+
 function renderAudit() {
   _renderUnmatchedCloses();
   _renderCorporateEvents();
@@ -25,7 +27,7 @@ function renderAudit() {
   }
 
   if (auditSortBy) {
-    txns = txns.sort((a, b) => {
+    txns = [...txns].sort((a, b) => {
       let valA, valB;
       switch (auditSortBy) {
         case 'date':
@@ -73,12 +75,14 @@ function renderAudit() {
 
   document.getElementById('auditCount').textContent = txns.length + ' records' + (batchFilter ? ` in batch` : '');
   const tbody = document.querySelector('#auditTable tbody');
+  const info = tblSlice(txns, 'auditTable');
+  document.getElementById('auditPager').innerHTML = tblPager('auditTable', info, 'records');
   if (txns.length === 0) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No records.</td></tr>';
     return;
   }
-  tbody.innerHTML = txns.map((t, i) => `<tr>
-    <td style="color:var(--text2);font-family:var(--mono)">${i + 1}</td>
+  tbody.innerHTML = info.rows.map((t, i) => `<tr>
+    <td style="color:var(--text2);font-family:var(--mono)">${info.from + i}</td>
     <td>${t.date || t.rawDate}</td>
     <td style="color:var(--text1)">${esc(t.action)}</td>
     <td><span style="font-family:var(--mono)">${esc(t.symbol)}</span></td>
@@ -123,7 +127,7 @@ function populateAuditBatches() {
 function deleteSelectedBatch() {
   const batchId = document.getElementById('auditBatchFilter').value;
   if (!batchId) {
-    alert('Please select a batch to delete.');
+    toast('Select a batch to delete.', 'warn');
     return;
   }
 
@@ -131,15 +135,16 @@ function deleteSelectedBatch() {
   if (!batch) return;
 
   const fileName = batch.fileName || batch.id;
-  if (!confirm(`Delete all ${batch.total} transactions from batch "${fileName}"? This cannot be undone.`)) {
+  const count = db.transactions.filter(t => t.batchId === batchId).length;
+  if (!confirm(`Delete ${count} transactions from batch "${fileName}"?\n\nA snapshot is saved in this browser first (Version History).`)) {
     return;
   }
 
-  const beforeCount = db.transactions.length;
+  saveLocalBackup();
   db.transactions = db.transactions.filter(t => t.batchId !== batchId);
   db.importBatches = db.importBatches.filter(b => b.id !== batchId);
 
-  saveDB(db);
+  saveDB(db, { replace: true });
 
   document.getElementById('auditBatchFilter').value = '';
   document.getElementById('auditSearch').value = '';
@@ -147,11 +152,8 @@ function deleteSelectedBatch() {
   document.getElementById('auditDateEnd').value = '';
   auditSortBy = null;
   auditSortAsc = true;
-  populateAuditBatches();
-  renderAudit();
   refreshAll();
-
-  alert(`Deleted ${beforeCount - db.transactions.length} transactions from batch.`);
+  toast(`Deleted ${count} transactions.`, 'ok');
 }
 
 
@@ -199,7 +201,7 @@ function _renderUnmatchedCloses() {
       <td>${esc(u.action) || '—'}</td>
       <td class="r">${u.qty || 0}</td>
       <td class="r">${u.amount != null ? '$' + u.amount.toFixed(2) : '—'}</td>
-      <td style="color:var(--text2);font-size:11px;">${u.reason}</td>
+      <td style="color:var(--text2);font-size:11px;">${esc(u.reason)}</td>
       <td><button class="btn btn-sm" onclick="prefillOpening(${i})">+ Opening</button></td>
     </tr>`).join('');
 }
@@ -263,6 +265,6 @@ function _renderCorporateEvents() {
   document.querySelector('#eventsTable tbody').innerHTML = corporateEvents
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .map(e => `<tr><td>${esc(e.date) || '—'}</td><td>${esc(e.action)}</td><td style="font-family:var(--mono);">${esc(e.symbol)}</td>
-      <td style="color:${e.handled ? 'var(--green)' : 'var(--yellow, #d9a400)'}">${e.handled ? 'Applied' : 'Needs review'}</td>
-      <td style="color:var(--text2);font-size:11px;">${e.detail || ''}</td></tr>`).join('');
+      <td style="color:${e.handled ? 'var(--green)' : 'var(--amber)'}">${e.handled ? 'Applied' : 'Needs review'}</td>
+      <td style="color:var(--text2);font-size:11px;">${esc(e.detail || '')}</td></tr>`).join('');
 }

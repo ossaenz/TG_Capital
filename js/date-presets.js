@@ -40,8 +40,13 @@
       sel.title = 'Quick date range';
       sel.innerHTML = PRESETS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
       sel.onchange = () => apply(sel, a, b, sel.value);
-      const anchor = a.closest('.dash-filter-group, div') && a.previousElementSibling && a.previousElementSibling.tagName === 'LABEL' ? a.previousElementSibling : a;
-      anchor.parentNode.insertBefore(sel, anchor);
+      sel.setAttribute('aria-label', 'Quick date range');
+      const label = a.previousElementSibling;
+      if (!label || label.tagName !== 'LABEL') { a.before(sel); return; }
+      const group = a.parentNode.cloneNode(false), title = label.cloneNode(false);   // same look as its neighbours
+      title.textContent = 'Range'; title.htmlFor = sel.id = a.id + 'Preset';
+      group.append(title, sel);
+      a.parentNode.before(group);
     });
   }
   document.addEventListener('DOMContentLoaded', init);

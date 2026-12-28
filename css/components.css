@@ -8,12 +8,12 @@
   /* ── Cards ── */
   .card { background: var(--bg1); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
   .card-header { padding: 12px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .card-title { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text1); }
+  .card-title { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text1); }
 
   /* ── KPI strip ── */
   .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .kpi { background: var(--bg1); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; }
-  .kpi-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); margin-bottom: 6px; }
+  .kpi-label { font-family: var(--mono); font-size:11px; color: var(--text2); margin-bottom: 6px; }
   .kpi-value { font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1; }
   .kpi-sub { font-size: 11px; color: var(--text2); margin-top: 4px; }
 
@@ -34,15 +34,15 @@
   }
   .dash-filter-group { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
   .dash-filter-label {
-    font-family: var(--mono); font-size: 9px; font-weight: 700;
-    letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-text-2);
+    font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+    color: var(--c-text-2);
   }
   .dash-select, .dash-input {
     background: var(--c-overlay); border: 1px solid var(--c-border-hi);
     border-radius: 4px; color: var(--c-text-0);
     font-family: var(--mono); font-size: 12px;
     padding: 5px 8px; height: 30px;
-    color-scheme: dark light; box-sizing: border-box;
+    box-sizing: border-box;
   }
   .dash-select { width: 110px; cursor: pointer; }
   .dash-input  { width: 150px; }
@@ -103,9 +103,8 @@
   .hero-kpi--purple { --hero-accent: var(--c-purple); }
   .hero-kpi--wide   { /* wider slot in grid already handled by column sizing */ }
   .hero-kpi-label {
-    font-family: var(--font-mono); font-size: 9px; font-weight: 700;
-    letter-spacing: 0.14em; text-transform: uppercase;
-    color: var(--c-text-2); margin-bottom: 8px;
+    font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+        color: var(--c-text-2); margin-bottom: 8px;
   }
   .hero-kpi-value {
     font-family: var(--font-mono); font-size: 26px; font-weight: 700;
@@ -137,7 +136,7 @@
   .dash-panel > summary:hover { background: var(--c-raised); }
   .dash-panel-title {
     font-family: var(--font-mono); font-size: 11px; font-weight: 700;
-    letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-text-1);
+    color: var(--c-text-1);
   }
   .dash-panel > summary:hover .dash-panel-title { color: var(--c-text-0); }
   .dash-panel-meta {
@@ -159,8 +158,8 @@
   .dash-chart-section { margin-bottom: 16px; }
   .dash-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .dash-chart-label {
-    font-family: var(--font-mono); font-size: 9px; font-weight: 700;
-    letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-text-2);
+    font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+    color: var(--c-text-2);
     margin-bottom: 8px;
   }
   .chart-wrap--sm { height: 220px; }
@@ -168,9 +167,8 @@
   /* ── Dashboard KPI groups (legacy) ── */
   .dash-group { margin-bottom: 20px; }
   .dash-group-label {
-    font-family: var(--mono); font-size: 10px; font-weight: 700;
-    letter-spacing: 0.14em; text-transform: uppercase;
-    color: var(--text2); margin-bottom: 8px;
+    font-family: var(--mono); font-size:11px; font-weight: 700;
+        color: var(--text2); margin-bottom: 8px;
     display: flex; align-items: center; gap: 8px;
   }
   .dash-group-label::after {
@@ -199,8 +197,8 @@
   .dash-kpi.accent-teal   { --kpi-accent: var(--teal); }
   .dash-kpi.accent-purple { --kpi-accent: var(--purple); }
   .dash-kpi-label {
-    font-family: var(--mono); font-size: 9px; font-weight: 700;
-    letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2);
+    font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+    color: var(--text2);
   }
   .dash-kpi-value {
     font-family: var(--mono); font-size: 20px; font-weight: 700; line-height: 1.1;
@@ -215,12 +213,12 @@
   }
   .dash-kpi-split-item { display: flex; flex-direction: column; gap: 1px; }
   .dash-kpi-split-val { font-family: var(--mono); font-size: 13px; font-weight: 700; }
-  .dash-kpi-split-lbl { font-size: 10px; color: var(--text2); }
+  .dash-kpi-split-lbl { font-size:11px; color: var(--text2); }
 
   /* ── Table ── */
   .tbl-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); padding: 8px 12px; text-align: left; background: var(--bg2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { font-family: var(--mono); font-size:11px; font-weight: 700; color: var(--text2); padding: 8px 12px; text-align: left; background: var(--bg2); border-bottom: 1px solid var(--border); white-space: nowrap; }
   th.r, td.r { text-align: right; }
   td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text0); font-family: var(--mono); font-size: 12px; white-space: nowrap; vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
@@ -228,7 +226,7 @@
   .empty-row td { text-align: center; color: var(--text2); padding: 32px; font-family: var(--sans); font-size: 14px; }
 
   /* ── Badges ── */
-  .badge { display: inline-flex; align-items: center; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; font-family: var(--mono); font-size:11px; font-weight: 700; padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
   .badge-call { background: var(--accent-dim); color: var(--accent); }
   .badge-put { background: var(--purple-dim); color: var(--purple); }
   .badge-stock { background: var(--bg4); color: var(--text1); }
@@ -278,7 +276,7 @@
   @media (max-width: 768px) {
     body { font-size: 13px; }
     .jt-modal-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
-    .section-title { margin-top: 12px; margin-bottom: 6px; font-size: 10px; }
+    .section-title { margin-top: 12px; margin-bottom: 6px; font-size:11px; }
     .main { padding: 8px 8px 36px; max-width: 100%; }
     .topbar { 
       flex-direction: column; 
@@ -295,7 +293,7 @@
     }
     .topbar .btn {
       padding: 5px 8px;
-      font-size: 10px;
+      font-size:11px;
       flex-shrink: 0;
     }
     .logo { font-size: 12px; margin-bottom: 0; }
@@ -310,7 +308,7 @@
       padding: 0;
     }
     .tstat { padding: 6px; min-height: 44px; gap: 2px; border-radius: 3px; }
-    .tstat-label { font-size: 8px; }
+    .tstat-label { font-size:11px; }
     .tstat-val { font-size: 12px; }
     
     .nav { 
@@ -322,7 +320,7 @@
     }
     .nav-btn { 
       padding: 6px 9px;
-      font-size: 10px;
+      font-size:11px;
       white-space: nowrap;
       flex-shrink: 0;
       border-radius: 3px;
@@ -360,9 +358,9 @@
       padding: 10px;
       border-radius: 4px;
     }
-    .kpi-label { font-size: 9px; margin-bottom: 4px; }
+    .kpi-label { font-size:11px; margin-bottom: 4px; }
     .kpi-value { font-size: 18px; line-height: 1.2; }
-    .kpi-sub { font-size: 10px; margin-top: 2px; }
+    .kpi-sub { font-size:11px; margin-top: 2px; }
     
     .filter-btn { 
       padding: 6px 10px;
@@ -375,7 +373,7 @@
     table { font-size: 12px; }
     th { 
       padding: 8px;
-      font-size: 9px;
+      font-size:11px;
     }
     td { 
       padding: 8px;
@@ -411,7 +409,7 @@
     }
     .topbar .btn {
       padding: 4px 6px;
-      font-size: 9px;
+      font-size:11px;
       flex-shrink: 0;
     }
     .logo { 
@@ -432,10 +430,10 @@
       padding: 5px;
       min-height: 40px;
       gap: 1px;
-      font-size: 10px;
+      font-size:11px;
       border-radius: 2px;
     }
-    .tstat-label { font-size: 7px; margin-bottom: 1px; letter-spacing: 0.02em; }
+    .tstat-label { font-size:11px; margin-bottom: 1px; }
     .tstat-val { font-size: 11px; line-height: 1; }
     
     .nav { 
@@ -447,7 +445,7 @@
     }
     .nav-btn { 
       padding: 5px 7px;
-      font-size: 9px;
+      font-size:11px;
       white-space: nowrap;
       flex-shrink: 0;
       border-radius: 2px;
@@ -464,7 +462,7 @@
       gap: 3px;
     }
     .card-title { 
-      font-size: 9px;
+      font-size:11px;
       font-weight: 700;
     }
     
@@ -492,17 +490,16 @@
       border-radius: 2px;
     }
     .kpi-label { 
-      font-size: 7px;
+      font-size:11px;
       margin-bottom: 2px;
-      letter-spacing: 0.02em;
-    }
+          }
     .kpi-value { 
       font-size: 14px;
       line-height: 1;
       font-weight: 700;
     }
     .kpi-sub { 
-      font-size: 8px;
+      font-size:11px;
       margin-top: 1px;
     }
     
@@ -513,7 +510,7 @@
     }
     .filter-btn { 
       padding: 5px 8px;
-      font-size: 10px;
+      font-size:11px;
       min-height: 30px;
       border-radius: 3px;
     }
@@ -524,12 +521,12 @@
     }
     th { 
       padding: 6px;
-      font-size: 8px;
+      font-size:11px;
       font-weight: 700;
     }
     td { 
       padding: 6px;
-      font-size: 10px;
+      font-size:11px;
     }
     .empty-row td { 
       padding: 12px;
@@ -537,7 +534,7 @@
     }
     
     .badge { 
-      font-size: 8px;
+      font-size:11px;
       padding: 2px 4px;
     }
     
@@ -562,14 +559,14 @@
     }
     .btn-sm { 
       padding: 4px 8px;
-      font-size: 10px;
+      font-size:11px;
     }
   }
 
   @media (max-width: 360px) {
     .topbar-stats { grid-template-columns: 1fr !important; }
     .kpi-grid { grid-template-columns: 1fr; }
-    .nav-btn { padding: 4px 5px; font-size: 8px; }
+    .nav-btn { padding: 4px 5px; font-size:11px; }
   }
 
 
@@ -608,7 +605,7 @@
   .leg-connector { display: inline-block; width: 2px; height: 12px; background: var(--border-hi); margin: 0 8px; vertical-align: middle; }
 
   /* ── Misc ── */
-  .section-title { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); margin-bottom: 8px; margin-top: 20px; }
+  .section-title { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--text2); margin-bottom: 8px; margin-top: 20px; }
   .divider { height: 1px; background: var(--border); margin: 20px 0; }
   .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .notice { background: var(--amber-dim); border: 1px solid var(--amber); border-radius: var(--r); padding: 10px 14px; font-size: 13px; color: var(--amber); margin-bottom: 16px; }
@@ -632,7 +629,7 @@
      REPORTS VIEW
   ════════════════════════════════════════════════════════ */
   .rpt-filter-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; padding:14px 16px; background:var(--bg2); border-bottom:1px solid var(--border); }
-  .rpt-filter-bar label { font-size:10px; color:var(--text2); font-weight:700; letter-spacing:0.1em; text-transform:uppercase; display:block; margin-bottom:4px; }
+  .rpt-filter-bar label { font-size:11px; color:var(--text2); font-weight:700; display:block; margin-bottom:4px; }
   .rpt-filter-bar input, .rpt-filter-bar select { width:130px; }
   .rpt-filter-bar input[type=date] { width:145px; }
   .rpt-actions { display:flex; gap:8px; margin-left:auto; align-items:center; flex-wrap:wrap; }
@@ -642,19 +639,19 @@
   /* Summary KPI strip */
   .rpt-kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
   .rpt-kpi { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:14px 16px; }
-  .rpt-kpi-label { font-size:10px; font-family:var(--mono); color:var(--text2); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:5px; }
+  .rpt-kpi-label { font-size:11px; font-family:var(--mono); color:var(--text2); margin-bottom:5px; }
   .rpt-kpi-val { font-family:var(--mono); font-size:20px; font-weight:700; }
   .rpt-kpi-sub { font-size:11px; color:var(--text2); margin-top:3px; }
 
   /* Section headers */
   .rpt-section { margin-bottom:32px; }
   .rpt-section-hdr { display:flex; align-items:center; justify-content:space-between; padding:10px 0 8px 0; border-bottom:2px solid var(--border-hi); margin-bottom:12px; }
-  .rpt-section-title { font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text1); }
+  .rpt-section-title { font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text1); }
   .rpt-section-count { font-family:var(--mono); font-size:11px; color:var(--text2); }
 
   /* Report table — tighter and more printable */
   .rpt-tbl { width:100%; border-collapse:collapse; font-size:12px; }
-  .rpt-tbl th { padding:7px 10px; background:var(--bg3); border:1px solid var(--border-hi); font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text2); white-space:nowrap; }
+  .rpt-tbl th { padding:7px 10px; background:var(--bg3); border:1px solid var(--border-hi); font-family:var(--mono); font-size:11px; font-weight:700; color:var(--text2); white-space:nowrap; }
   .rpt-tbl td { padding:7px 10px; border:1px solid var(--border); font-size:12px; }
   .rpt-tbl tbody tr:hover td { background:var(--bg3); }
   .rpt-tbl tfoot td { padding:8px 10px; background:var(--bg2); border:1px solid var(--border-hi); font-family:var(--mono); font-weight:700; font-size:12px; }
@@ -672,7 +669,7 @@
      WASH SALES — sub-tab nav + advanced panel elements
   ──────────────────────────────────────────────────────── */
   .ws-subtab-bar { display:flex; gap:0; border-bottom:2px solid var(--border); background:var(--bg2); padding:0 16px; }
-  .ws-subtab { background:none; border:none; border-bottom:2px solid transparent; margin-bottom:-2px; padding:10px 18px; font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:0.09em; text-transform:uppercase; color:var(--text2); cursor:pointer; transition:color 0.15s, border-color 0.15s; }
+  .ws-subtab { background:none; border:none; border-bottom:2px solid transparent; margin-bottom:-2px; padding:10px 18px; font-family:var(--mono); font-size:11px; font-weight:700; color:var(--text2); cursor:pointer; transition:color 0.15s, border-color 0.15s; }
   .ws-subtab:hover { color:var(--text1); }
   .ws-subtab.active { color:var(--accent); border-bottom-color:var(--accent); }
 
@@ -716,13 +713,13 @@
     /* KPI strip */
     .rpt-kpi-row { display:flex; flex-wrap:wrap; gap:12pt; margin-bottom:18pt; }
     .rpt-kpi { border:1px solid #ccc; background:#f8f8f8 !important; padding:8pt 12pt; flex:1 1 120pt; min-width:100pt; page-break-inside:avoid; }
-    .rpt-kpi-label { font-size:7pt; color:#555; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:3pt; }
+    .rpt-kpi-label { font-size:7pt; color:#555; margin-bottom:3pt; }
     .rpt-kpi-val { font-size:14pt; font-weight:700; color:#000; }
     .rpt-kpi-sub { font-size:8pt; color:#666; }
 
     /* Section headers */
     .rpt-section-hdr { border-bottom:1.5pt solid #000; padding-bottom:4pt; margin-bottom:8pt; }
-    .rpt-section-title { font-size:10pt; color:#000; letter-spacing:0.08em; }
+    .rpt-section-title { font-size:10pt; color:#000; }
     .rpt-section-count { font-size:9pt; color:#555; }
 
     /* Tables */

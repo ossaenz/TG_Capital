@@ -108,7 +108,7 @@ function _rptGetFilteredTrades() {
 }
 
 function _rptGetFilteredIncome() {
-  const INCOME_ACTIONS = new Set(['Cash Dividend','Pr Yr Cash Div','Pr Yr Non-Qual Div','Credit Interest','ADR Mgmt Fee']);
+  const INCOME_ACTIONS = new Set([...DIVIDEND_ACTIONS, ...INTEREST_ACTIONS, 'ADR Mgmt Fee']);
   const { dateFrom, dateTo, ticker } = rptState;
 
   return db.transactions.filter(t => {
@@ -126,16 +126,7 @@ function _rptGetFilteredIncome() {
 
 function _rptGetFilteredWash() {
   const { dateFrom, dateTo, ticker } = rptState;
-  let txns = db.transactions;
-  if (dateFrom || dateTo) {
-    txns = txns.filter(t => {
-      const d = t.date || '';
-      if (dateFrom && d < dateFrom) return false;
-      if (dateTo   && d > dateTo)   return false;
-      return true;
-    });
-  }
-  let flags = detectWashSales(txns);
+  let flags = detectWashSales(dateFrom, dateTo);
   if (ticker) flags = flags.filter(f => (f.symbol || '').toUpperCase().includes(ticker));
   return flags;
 }
@@ -210,7 +201,8 @@ function _renderReportsWithState() {
     const grossCls= (t.grossPnl || 0) >= 0 ? 'var(--green)' : 'var(--red)';
     const outcomeLabel = t.via === 'expired' ? 'Expired'
       : t.via === 'assigned' ? (t.basisDeferred ? 'Assigned (→ basis)' : 'Assigned')
-      : t.via === 'sold' ? 'Sold' : 'BTC';
+      : t.via === 'exercised' ? (t.basisDeferred ? 'Called away (→ sale)' : 'Called away')
+      : t.via === 'sold' ? 'Sold' : t.closeAction === 'Sell to Close' ? 'STC' : 'BTC';
     const instLabel    = t.instrument === 'option' ? (t.optionType === 'put' ? 'PUT' : 'CALL') : (t.instrument || '').toUpperCase();
     const openPriceStr = t.instrument === 'option'
       ? (t.openPrice ? '$' + t.openPrice.toFixed(2) : '—')
@@ -231,7 +223,7 @@ function _renderReportsWithState() {
       <td style="font-family:var(--mono);font-size:11px">${t.expiry || '—'}</td>
       <td class="r">${t.qty || 1}</td>
       <td class="r">${openPriceStr}</td>
-      <td class="r" style="color:var(--green)">${fmt$(Math.abs(t.openCredit || 0))}</td>
+      <td class="r" style="color:var(--${(t.openCredit || 0) > 0 ? 'green' : 'text0'})">${fmt$(Math.abs(t.openCredit || 0))}</td>
       <td class="r">${closePriceStr}</td>
       <td class="r">${closeAmtStr}</td>
       <td style="font-size:11px">${outcomeLabel}</td>

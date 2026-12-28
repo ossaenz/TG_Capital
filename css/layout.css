@@ -35,8 +35,7 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--c-accent);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+    white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -51,10 +50,8 @@
 .sidebar-tagline {
   display: block;
   margin-top: 4px;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--c-text-2);
+  font-size:11px;
+      color: var(--c-text-2);
 }
 
 .sidebar-nav {
@@ -70,11 +67,9 @@
 
 .sidebar-section {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size:11px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--c-text-2);
+      color: var(--c-text-2);
   padding: 8px 16px 3px;
   white-space: nowrap;
 }
@@ -126,72 +121,6 @@
 }
 .sidebar-foot .btn { width: 100%; }
 
-/* ── Sidebar filter (collapsible) ── */
-.sidebar-filter {
-  padding: 12px 10px;
-  border-top: 1px solid var(--c-border);
-}
-.sidebar-filter-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-text-1);
-  cursor: pointer;
-  user-select: none;
-}
-.sidebar-filter-title::before {
-  content: '▼';
-  display: inline-block;
-  font-size: 9px;
-  transition: transform 0.12s;
-}
-[open] .sidebar-filter-title::before { transform: rotate(-90deg); }
-.sidebar-filter-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--c-border);
-}
-.sidebar-filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.sidebar-filter-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-text-2);
-}
-.sidebar-filter-select, .sidebar-filter-input {
-  background: var(--c-overlay);
-  border: 1px solid var(--c-border-hi);
-  border-radius: 3px;
-  color: var(--c-text-0);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 4px 6px;
-  height: 28px;
-  color-scheme: dark light;
-  box-sizing: border-box;
-}
-.sidebar-filter-select { cursor: pointer; }
-.sidebar-filter-actions {
-  display: flex;
-  gap: 4px;
-  margin-top: 4px;
-}
-
 .theme-toggle {
   display: flex;
   align-items: center;
@@ -221,8 +150,11 @@
   min-height: 100vh;
 }
 
-/* ════════ TOPBAR (KPI strip) ════════ */
+/* ════════ TOPBAR (page title + KPI strip) ════════ */
+.page-title { font-size: var(--fs-xl); font-weight: 650; white-space: nowrap; }
+body[data-view="dashboard"] .topbar .topbar-stats { display: none !important; }  /* the dashboard shows these as cards */
 .topbar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -258,10 +190,8 @@
 }
 .tstat-label {
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-text-2);
+  font-size:11px;
+      color: var(--c-text-2);
 }
 .tstat-val {
   font-family: var(--font-mono);
@@ -282,7 +212,7 @@
 .status-bar {
   position: fixed;
   bottom: 0;
-  left: 0;
+  left: var(--sidebar-w);  /* clear of the sidebar buttons */
   right: 0;
   z-index: 500;
   padding: 5px 16px;
@@ -316,6 +246,7 @@
 /* Tablet: collapse sidebar to icon rail */
 @media (max-width: 1023px) and (min-width: 640px) {
   .app { grid-template-columns: var(--sidebar-w-collapsed) 1fr; }
+  .status-bar { left: var(--sidebar-w-collapsed); }
   .sidebar-tagline,
   .sidebar-section,
   .sidebar .nav-btn .nav-label { display: none; }
@@ -347,7 +278,7 @@
     pointer-events: none;
   }
   .sidebar-foot .btn-label { display: none; }
-  .theme-toggle span { display: none; }
+  .theme-toggle .theme-label { display: none; }
   .topbar-stats { grid-template-columns: repeat(4, minmax(80px, 1fr)); }
   .tstat:nth-child(n+5) { display: none; }
 }
@@ -359,6 +290,7 @@
     grid-template-rows: auto;
   }
   .sidebar { display: none; }
+  .status-bar { left: 0; }
   .content { grid-column: 1; }
   .main { padding: 10px 8px 64px; }
 
@@ -399,7 +331,7 @@
     border-radius: 0;
     background: transparent;
     color: var(--c-text-1);
-    font-size: 10px;
+    font-size:11px;
     cursor: pointer;
   }
   .bottom-nav .nav-btn .nav-ico { font-size: 18px; }

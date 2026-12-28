@@ -45,7 +45,7 @@ const ETF_LIST = new Set([
   'SPY','QQQ','IWM','DIA','GLD','SLV','TLT','HYG','LQD','XLF','XLE','XLK','XLV','XLB',
   'XLP','XLI','XLY','XLU','XLRE','ARKK','ARKG','ARKQ','ARKF','ARKG','VTI','VOO','VEA',
   'VWO','VYM','VIG','VNQ','VGK','BND','AGG','EMB','SPLG','SPYM','TSLY','CONY','ULTY',
-  'AMDY','NAIL','EWW','UWMC','BULL','JBLU',
+  'AMDY','NAIL','EWW','VGT','VOOG','VTWO',
 ]);
 
 function classifyInstrument(sym, action) {
@@ -80,6 +80,13 @@ function moneyKey(v) {
   return Number(v).toFixed(4);
 }
 
+// Income rows, by Schwab action name. "Qualified" is the broker's own classification.
+const QUALIFIED_DIV_ACTIONS = new Set(['Qualified Dividend', 'Qual Div Reinvest', 'Special Qual Div', 'Long Term Cap Gain']);
+const NONQUAL_DIV_ACTIONS = new Set(['Non-Qualified Div', 'Pr Yr Non-Qual Div', 'Pr Yr Cash Div', 'Short Term Cap Gain']);
+const DIVIDEND_ACTIONS = new Set([...QUALIFIED_DIV_ACTIONS, ...NONQUAL_DIV_ACTIONS,
+  'Cash Dividend', 'Special Dividend', 'Reinvest Dividend', 'Pr Yr Div Reinvest']);
+const INTEREST_ACTIONS = new Set(['Credit Interest', 'Bank Interest', 'Bond Interest', 'Margin Interest']);
+
 // Generate a stable row ID for deduplication
 function rowId(t) {
   return [
@@ -93,7 +100,19 @@ function rowId(t) {
     moneyKey(t.fees),
     moneyKey(t.amount),
     String(t.description || '').trim(),
-  ].join('|');
+  ].join('|') + (t.occ > 1 ? '|#' + t.occ : '');
+}
+
+/** Two identical fills on one day are two trades. Number the repeats within a file so both are kept,
+ *  while importing the same (or an overlapping) file again still matches row for row. */
+function numberRepeats(txns) {
+  const seen = new Map();
+  for (const t of txns) {
+    const n = (seen.get(t.id) || 0) + 1;
+    seen.set(t.id, n);
+    if (n > 1) { t.occ = n; t.id = rowId(t); }
+  }
+  return txns;
 }
 
 // Structured text fields (ticker, action, underlying) can never legitimately contain markup
@@ -107,11 +126,12 @@ function sanitizeTransaction(rawTxn) {
   t.symbol = sanitizeSymbol(t.symbol, t.action);
   t.rawDate = (t.rawDate || '').trim();
   t.date = t.date || parseDate(t.rawDate) || null;
-  t.quantity = t.quantity === '' ? null : t.quantity;
-  t.price = t.price === '' ? null : t.price;
-  t.fees = t.fees || 0;
+  // Restored files can hold any type here, and views print these without escaping.
+  for (const k of ['quantity', 'price', 'amount', 'strike']) t[k] = t[k] == null || t[k] === '' || !Number.isFinite(Number(t[k])) ? null : Number(t[k]);
+  t.fees = Number(t.fees) || 0;
   t.description = (t.description || '').trim();
   t.acctgRuleCd = t.acctgRuleCd == null ? '' : String(t.acctgRuleCd).trim();
+  if (t.instrument === 'stock' || t.instrument === 'etf') t.instrument = classifyInstrument(t.symbol);   // re-label rows saved under an older ETF list
   t.id = rowId(t);
   return t;
 }
@@ -146,6 +166,15 @@ function sanitizeDB(rawDB) {
   return next;
 }
 
+/** Same journal entry on both sides: the latest user edit wins. An entry nobody has edited (importing
+ *  a CSV creates blank ones) never beats an edited one, however recent it is. */
+function newerEntry(local, remote) {
+  const editedAt = e => (Date.parse(e.updatedAt) - Date.parse(e.createdAt) > 1000 ? Date.parse(e.updatedAt) : 0);
+  const l = editedAt(local), r = editedAt(remote);
+  if (l !== r) return r > l ? remote : local;
+  return !local.notes && remote.notes ? remote : local;
+}
+
 function mergeDatabases(localDB, remoteDB) {
   const left = sanitizeDB(localDB);
   const right = sanitizeDB(remoteDB);
@@ -162,12 +191,9 @@ function mergeDatabases(localDB, remoteDB) {
   });
 
   const journalEntries = [...(right.journalEntries || []), ...(left.journalEntries || [])];
-  const seenJournal = new Set();
-  merged.journalEntries = journalEntries.filter(j => {
-    if (!j || !j.id || seenJournal.has(j.id)) return false;
-    seenJournal.add(j.id);
-    return true;
-  });
+  const byId = new Map();
+  for (const j of journalEntries) if (j && j.id) byId.set(j.id, byId.has(j.id) ? newerEntry(j, byId.get(j.id)) : j);
+  merged.journalEntries = [...byId.values()];
 
   return merged;
 }
@@ -315,9 +341,8 @@ function importRecords(rawRows, fileName, batchId) {
   const existingIds = new Set(db.transactions.map(t => t.id));
   let added = 0, dupes = 0;
   const newTxns = [];
-  for (const raw of rawRows) {
-    if (!raw['Action'] && !raw['Symbol']) continue;
-    const t = normalizeRow(raw, batchId);
+  const parsed = rawRows.filter(raw => raw['Action'] || raw['Symbol']).map(raw => normalizeRow(raw, batchId));
+  for (const t of numberRepeats(parsed)) {
     if (!t.symbol && !t.action) continue;
     if (existingIds.has(t.id)) { dupes++; continue; }
     existingIds.add(t.id);
@@ -329,6 +354,7 @@ function importRecords(rawRows, fileName, batchId) {
 
   // Create journal entries for trade transactions (actions that represent actual trades)
   const tradeActions = ['Buy to Open', 'Sell to Open', 'Buy to Close', 'Sell to Close', 'Buy', 'Sell', 'Assigned', 'Expired', 'Exercised'];
+  const now = new Date().toISOString();
   for (const txn of newTxns) {
     if (tradeActions.includes(txn.action)) {
       const entry = {
@@ -346,8 +372,8 @@ function importRecords(rawRows, fileName, batchId) {
         strategy: (typeof inferStrategy === 'function' ? inferStrategy(txn) : null) || '',
         notes: '',
         screenshots: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
       };
       db.journalEntries.push(entry);
     }

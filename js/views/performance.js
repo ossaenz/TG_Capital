@@ -63,15 +63,9 @@ function updatePerformanceFilterLabel() {
 
 
 function renderPerformance() {
-  const { optionClosed } = computeStats();
-  
-  // Filter trades by instrument type
-  let filteredTrades = optionClosed;
-  if (performanceInstruments === 'all') {
-    // Include all closed trades (options + stock/ETF)
-    const allTrades = (db.trades || []).filter(t => t.status === 'closed' && t.closeDate && t.netPnl !== undefined);
-    filteredTrades = [...optionClosed, ...allTrades.filter(t => !t.type || t.type !== 'option')];
-  }
+  const { closedTrades } = buildPositions();
+  const inScope = performanceInstruments === 'all' ? closedTrades : closedTrades.filter(t => t.instrument === 'option');
+  let filteredTrades = inScope;
 
   // Filter trades by date range
   if (performanceDateStart || performanceDateEnd) {
@@ -93,15 +87,10 @@ function renderPerformance() {
   }
 
   // KPIs should show current period stats (today/this week/month/year) from ALL trades, not filtered trades
-  let unfilterredTrades = optionClosed;
-  if (performanceInstruments === 'all') {
-    const allTrades = (db.trades || []).filter(t => t.status === 'closed' && t.closeDate && t.netPnl !== undefined);
-    unfilterredTrades = [...optionClosed, ...allTrades.filter(t => !t.type || t.type !== 'option')];
-  }
-  const day = currentPeriodMetrics(unfilterredTrades, 'daily');
-  const week = currentPeriodMetrics(unfilterredTrades, 'weekly');
-  const month = currentPeriodMetrics(unfilterredTrades, 'monthly');
-  const year = currentPeriodMetrics(unfilterredTrades, 'yearly');
+  const day = currentPeriodMetrics(inScope, 'daily');
+  const week = currentPeriodMetrics(inScope, 'weekly');
+  const month = currentPeriodMetrics(inScope, 'monthly');
+  const year = currentPeriodMetrics(inScope, 'yearly');
 
   const setKpi = (prefix, m, granularity) => {
     const el = document.getElementById(prefix + '-pnl');
@@ -127,8 +116,7 @@ function renderPerformance() {
   // Symbol summary tile
   const symTile = document.getElementById('perfSymbolSummary');
   if (performanceSymbolFilter) {
-    const allClosed = (db.trades || []).filter(t => t.status === 'closed' && t.closeDate && t.netPnl !== undefined);
-    let symTrades = [...optionClosed, ...allClosed.filter(t => !t.type || t.type !== 'option')];
+    let symTrades = closedTrades;
     if (performanceDateStart || performanceDateEnd) {
       symTrades = symTrades.filter(t => {
         const cd = t.closeDate || '';

@@ -77,7 +77,7 @@ function wsQuickRange(range) {
     ? parseInt(yearEl.value, 10)
     : now.getFullYear();
   let from = '', to = '';
-  if      (range === 'ytd') { from = `${y}-01-01`; to = now.toISOString().slice(0, 10); }
+  if      (range === 'ytd') { from = `${y}-01-01`; to = todayISO(); }
   else if (range === 'q1')  { from = `${y}-01-01`; to = `${y}-03-31`; }
   else if (range === 'q2')  { from = `${y}-04-01`; to = `${y}-06-30`; }
   else if (range === 'q3')  { from = `${y}-07-01`; to = `${y}-09-30`; }
@@ -101,16 +101,7 @@ function wsSortBy(col) {
 // ── Filtering & sorting ────────────────────────────────
 function _wsGetFilteredFlags() {
   const { dateFrom, dateTo, symbol, risk, instrument } = wsState;
-  let txns = db.transactions;
-  if (dateFrom || dateTo) {
-    txns = txns.filter(t => {
-      const d = t.date || '';
-      if (dateFrom && d < dateFrom) return false;
-      if (dateTo   && d > dateTo)   return false;
-      return true;
-    });
-  }
-  let flags = detectWashSales(txns);
+  let flags = detectWashSales(dateFrom, dateTo);
   if (symbol)           flags = flags.filter(f => (f.symbol || '').toUpperCase().includes(symbol));
   if (risk !== 'all')   flags = flags.filter(f => f.risk === risk);
   if (instrument !== 'all') {
