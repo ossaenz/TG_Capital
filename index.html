@@ -11,13 +11,13 @@
 <link rel="manifest" href="logos/site.webmanifest">
 <link rel="preload" href="vendor/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Change v= on every css/js link when releasing: it stops browsers pairing this page with old saved files. -->
-<link rel="stylesheet" href="css/fonts.css?v=20261228b">
-<link rel="stylesheet" href="css/tokens.css?v=20261228b">
-<link rel="stylesheet" href="css/layout.css?v=20261228b">
-<link rel="stylesheet" href="css/components.css?v=20261228b">
-<link rel="stylesheet" href="css/charts.css?v=20261228b">
-<link rel="stylesheet" href="css/ui.css?v=20261228b">
-<link rel="stylesheet" href="css/polish.css?v=20261228b">
+<link rel="stylesheet" href="css/fonts.css?v=20261228c">
+<link rel="stylesheet" href="css/tokens.css?v=20261228c">
+<link rel="stylesheet" href="css/layout.css?v=20261228c">
+<link rel="stylesheet" href="css/components.css?v=20261228c">
+<link rel="stylesheet" href="css/charts.css?v=20261228c">
+<link rel="stylesheet" href="css/ui.css?v=20261228c">
+<link rel="stylesheet" href="css/polish.css?v=20261228c">
 </head>
 <body>
 <svg style="display:none" aria-hidden="true"><symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></symbol><symbol id="i-performance" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></symbol><symbol id="i-analytics" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol><symbol id="i-insights" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.100A6 6 0 0 0 12 3z"/></symbol><symbol id="i-positions" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol><symbol id="i-closed" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></symbol><symbol id="i-trades" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-journal" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-journal-report" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h5"/></symbol><symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol><symbol id="i-washsales" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol><symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol><symbol id="i-audit" viewBox="0 0 24 24"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol></svg>
@@ -41,7 +41,7 @@
     <button class="nav-btn" data-label="Trade Log" onclick="showView('trades')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-trades"/></svg></span><span class="nav-label">Trade Log</span></button>
     <div class="sidebar-section">Journal</div>
     <button class="nav-btn" data-label="Trade Journal" onclick="showView('journal')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal"/></svg></span><span class="nav-label">Trade Journal</span></button>
-    <button class="nav-btn" data-label="Journal Report" onclick="showView('journal-report')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal-report"/></svg></span><span class="nav-label">Journal Report</span></button>
+    <button class="nav-btn" data-label="CPA Package" onclick="showView('journal-report')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal-report"/></svg></span><span class="nav-label">CPA Package</span></button>
     <div class="sidebar-section">Tax &amp; Reports</div>
     <button class="nav-btn" data-label="Reports" onclick="showView('reports')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg></span><span class="nav-label">Reports</span></button>
     <button class="nav-btn" data-label="Wash Sales" onclick="showView('washsales')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-washsales"/></svg></span><span class="nav-label">Wash Sales</span></button>
@@ -722,16 +722,42 @@
 
 <!-- ===== TRADING JOURNAL ===== -->
 <div class="view" id="view-journal">
-  <div class="section-title">Your notes on each trade</div>
-
-  <!-- View toggle -->
-  <div class="ws-subtab-bar" style="margin-bottom:12px;">
-    <button id="jvBtnEntries" class="ws-subtab active" onclick="switchJournalView('entries')">Entries</button>
-    <button id="jvBtnTrades"  class="ws-subtab"        onclick="switchJournalView('trades')">Trades</button>
+  <div class="ws-subtab-bar" style="margin-bottom:16px;padding:0">
+    <button type="button" id="jvBtnTrades" class="ws-subtab active" aria-pressed="true" onclick="switchJournalView('trades')">Trades</button>
+    <button type="button" id="jvBtnDays" class="ws-subtab" aria-pressed="false" onclick="switchJournalView('days')">Daily log</button>
+    <button type="button" id="jvBtnEntries" class="ws-subtab" aria-pressed="false" onclick="switchJournalView('entries')">Orders</button>
   </div>
 
+  <!-- One row per trade -->
+  <div id="jvTrades">
+    <div class="stat-strip jr-summary" id="jtSummary"></div>
+    <div class="jr-filters">
+      <div class="field"><label for="jtDateStart">From</label><input type="date" id="jtDateStart" onchange="jtFilter()"></div>
+      <div class="field"><label for="jtDateEnd">To</label><input type="date" id="jtDateEnd" onchange="jtFilter()"></div>
+      <div class="field"><label for="jtSearch">Symbol</label><input type="text" id="jtSearch" oninput="jtFilter()" style="width:110px"></div>
+      <div class="field"><label for="jtStatus">Your record</label><select id="jtStatus" onchange="jtFilter()"><option value="">All</option><option value="review">Needs review</option><option value="plan">Needs a plan</option><option value="done">Written</option></select></div>
+      <div class="field"><label for="jtCloseType">Outcome</label><select id="jtCloseType" onchange="jtFilter()"><option value="">All</option><option value="open">Still open</option><option value="closed">Closed by you</option><option value="expired">Expired</option><option value="assigned">Assigned</option><option value="exercised">Called away</option><option value="sold">Shares sold</option></select></div>
+      <div class="field"><label for="jtInstrument">Instrument</label><select id="jtInstrument" onchange="jtFilter()"><option value="">All</option><option value="option">Options</option><option value="stock">Stocks and ETFs</option></select></div>
+      <div class="field"><label for="jtSort">Sort</label><select id="jtSort" onchange="jtFilter()"><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="pnl-best">Largest gain</option><option value="pnl-worst">Largest loss</option><option value="symbol">Symbol</option><option value="days">Longest held</option></select></div>
+    </div>
+    <div class="card"><div class="tbl-wrap"><table id="jtTable"><thead><tr><th>Trade</th><th>Opened</th><th>Closed</th><th class="r">Held</th><th>Strategy</th><th class="r">Net P&amp;L</th><th>Your record</th></tr></thead><tbody></tbody></table></div><div id="jtPager"></div></div>
+  </div>
+
+  <!-- Time and work per day -->
+  <div id="jvDays" hidden>
+    <form class="jr-day" onsubmit="return jdSave(event)">
+      <div class="field"><label for="jdDate">Day</label><input type="date" id="jdDate" onchange="jdLoad()"></div>
+      <div class="field"><label for="jdHours">Hours worked</label><input type="number" id="jdHours" min="0" max="24" step="any" inputmode="decimal"></div>
+      <div class="field jr-day-notes"><label for="jdNotes">What you worked on</label><textarea id="jdNotes" rows="2" maxlength="5000"></textarea></div>
+      <button class="btn btn-primary" type="submit">Save day</button>
+    </form>
+    <div class="card"><div class="tbl-wrap"><table id="jdTable"><thead><tr><th>Day</th><th class="r">Hours</th><th>Work done</th><th>Logged</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+
+  <!-- One card per broker order -->
+  <div id="jvEntries" hidden>
   <!-- Entries filter bar -->
-  <div id="jvFilterEntries" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
       <label for="journalDateStart">From</label>
       <input type="date" id="journalDateStart" onchange="renderJournal()">
@@ -777,53 +803,8 @@
     </div>
   </div>
 
-  <!-- Trades filter bar (hidden by default) -->
-  <div id="jvFilterTrades" style="display:none;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px;">
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtDateStart">From</label>
-      <input type="date" id="jtDateStart" data-period="Closed" onchange="renderJournal()">
-    </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtDateEnd">To</label>
-      <input type="date" id="jtDateEnd" onchange="renderJournal()">
-    </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtSearch">Symbol</label>
-      <input type="text" id="jtSearch" placeholder="Filter symbol…" style="width:120px;" oninput="renderJournal()">
-    </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtCloseType">Close Type</label>
-      <select id="jtCloseType" onchange="renderJournal()" style="width:150px;">
-        <option value="">All</option>
-        <option value="closed">Closed (BTC/STC)</option>
-        <option value="expired">Expired Worthless</option>
-        <option value="assigned">Assigned (Put)</option>
-        <option value="exercised">Called Away (CC)</option>
-        <option value="sold">Stock Sold</option>
-      </select>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtInstrument">Instrument</label>
-      <select id="jtInstrument" onchange="renderJournal()" style="width:120px;">
-        <option value="">All</option>
-        <option value="option">Options</option>
-        <option value="stock">Stocks / ETFs</option>
-      </select>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtSort">Sort</label>
-      <select id="jtSort" onchange="renderJournal()" style="width:160px;">
-        <option value="date-desc">Close Date ↓</option>
-        <option value="date-asc">Close Date ↑</option>
-        <option value="pnl-best">Best P&amp;L First</option>
-        <option value="pnl-worst">Worst P&amp;L First</option>
-        <option value="symbol">Symbol A–Z</option>
-        <option value="days">Longest Hold</option>
-      </select>
-    </div>
-  </div>
 
-  <div id="journalContainer" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+  <div id="journalContainer" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px;"></div>
   </div>
 </div>
 
@@ -887,6 +868,7 @@
         </div>
         <div style="margin-bottom:16px;">
           <label for="journalNotes" style="display:block;margin-bottom:8px;">Trade Notes</label>
+          <div id="journalAutoNote" class="jr-sub"></div>
           <textarea id="journalNotes" placeholder="Document your analysis, rationale, and decision-making process..." onpaste="handleJournalPaste(event)" style="width:100%;height:200px;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-family:var(--mono);font-size:12px;resize:vertical;"></textarea>
         </div>
         <div style="margin-bottom:16px;">
@@ -906,95 +888,16 @@
   </div>
 </div>
 
-<!-- ===== TRADE DETAIL MODAL ===== -->
-<div id="tradeModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;overflow-y:auto;">
-  <div class="jt-modal-box" style="background:var(--bg0);margin:20px auto;max-width:920px;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,0.3);">
-    <!-- Header -->
-    <div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-      <div>
-        <h2 id="tradeModalTitle" style="margin:0;font-size:20px;color:var(--text0);"></h2>
-        <div id="tradeModalSubtitle" style="font-size:12px;color:var(--text2);margin-top:4px;"></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:14px;flex-shrink:0;">
-        <div id="tradeModalPnl"></div>
-        <button onclick="closeTradeModal()" style="cursor:pointer;line-height:1;">&times;</button>
-      </div>
-    </div>
-    <!-- Body -->
-    <div class="jt-modal-grid" style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-      <!-- Left: Timeline + chart -->
-      <div>
-        <div id="tradeTimeline" style="background:var(--bg2);padding:16px;border-radius:6px;margin-bottom:16px;"></div>
-        <div id="tradeChartContainer" style="background:var(--bg2);padding:16px;border-radius:6px;min-height:180px;position:relative;">
-          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--text2);font-size:12px;">Loading chart…</div>
-        </div>
-      </div>
-      <!-- Right: Notes & screenshots -->
-      <div>
-        <div style="margin-bottom:14px;">
-          <label for="tradeStrategy" style="display:block;margin-bottom:8px;">Trading Strategy</label>
-          <select id="tradeStrategy" onchange="handleTradeStrategyChange()" style="width:100%;">
-            <option value="">— Select Strategy —</option>
-            <option value="Iron Condor">Iron Condor</option>
-            <option value="Vertical Call Spread">Vertical Call Spread</option>
-            <option value="Vertical Put Spread">Vertical Put Spread</option>
-            <option value="Covered Call">Covered Call</option>
-            <option value="Cash-Secured Put">Cash-Secured Put</option>
-            <option value="Long Call">Long Call</option>
-            <option value="Long Put">Long Put</option>
-            <option value="Strangle">Strangle</option>
-            <option value="Straddle">Straddle</option>
-            <option value="Wheel Strategy">Wheel Strategy</option>
-            <option value="Stock Buy">Stock Buy</option>
-            <option value="Stock Sale">Stock Sale</option>
-            <option value="Stock Assigned (Put)">Stock Assigned (Put)</option>
-            <option value="Stock Called Away (Call)">Stock Called Away (Call)</option>
-            <option value="Other">Other (Custom)</option>
-          </select>
-          <input type="text" id="tradeStrategyCustom" placeholder="Enter custom strategy name…" style="width:100%;margin-top:8px;display:none;box-sizing:border-box;" />
-        </div>
-        <!-- Open-leg notes (read-only) -->
-        <div id="tradeOpenNoteBlock" style="margin-bottom:14px;display:none;">
-          <label style="display:block;margin-bottom:6px;">Open Leg Notes</label>
-          <div id="tradeOpenNote" style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;font-size:12px;color:var(--text1);line-height:1.5;white-space:pre-wrap;font-family:var(--mono);min-height:48px;"></div>
-        </div>
-        <!-- Close-leg / trade notes -->
-        <div style="margin-bottom:14px;">
-          <label for="tradeNotes" style="display:block;margin-bottom:6px;">Trade Notes</label>
-          <textarea id="tradeNotes" placeholder="Document your rationale, outcome, and lessons learned…" onpaste="handleTradePaste(event)" style="width:100%;height:160px;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-family:var(--mono);font-size:12px;resize:vertical;box-sizing:border-box;"></textarea>
-        </div>
-        <div style="margin-bottom:14px;">
-          <label style="display:block;margin-bottom:6px;">Screenshots / Evidence</label>
-          <div id="tradeScreenshots" style="background:var(--bg2);border:2px dashed var(--border);border-radius:4px;padding:14px;text-align:center;cursor:pointer;" onclick="document.getElementById('tradeImageInput').click()">
-            <div style="color:var(--text2);font-size:12px;">Click to upload or paste (Ctrl/Cmd+V)</div>
-            <input type="file" id="tradeImageInput" multiple accept="image/*" style="display:none;" onchange="handleTradeImageUpload(event)">
-          </div>
-          <div id="tradeImagePreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:10px;"></div>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-primary" onclick="saveTradeNote()" style="flex:1;">Save Notes</button>
-          <button class="btn" onclick="closeTradeModal()" style="flex:1;">Close</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== JOURNAL REPORT ===== -->
+<!-- ===== CPA PACKAGE ===== -->
 <div class="view" id="view-journal-report">
-  <div class="section-title">Trade records for your CPA</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px;">
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jrDateStart">From</label>
-      <input type="date" id="jrDateStart" onchange="renderJournalReport()">
-    </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jrDateEnd">To</label>
-      <input type="date" id="jrDateEnd" onchange="renderJournalReport()">
-    </div>
-    <button class="btn btn-sm" onclick="jrExportCSV()">Export for CPA</button>
+  <div class="jr-filters cpa-bar">
+    <div class="field"><label for="jrDateStart">From</label><input type="date" id="jrDateStart" data-period="Tax year" onchange="renderCpaPackage()"></div>
+    <div class="field"><label for="jrDateEnd">To</label><input type="date" id="jrDateEnd" onchange="renderCpaPackage()"></div>
+    <button class="btn btn-primary" type="button" onclick="cpaPrint()">Print or save as PDF</button>
+    <button class="btn" type="button" onclick="cpaExportXLSX()">Download workbook</button>
+    <button class="btn" type="button" onclick="cpaExportCSV()">Download closed trades (CSV)</button>
   </div>
-  <div id="journalReportContainer"></div>
+  <article id="cpaPackage" class="cpa"></article>
 </div>
 
 <!-- ===== WASH SALES ===== -->
@@ -1657,7 +1560,7 @@
   <button class="nav-btn" onclick="showView('closed')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-closed"/></svg></span>Closed Trades</button>
   <button class="nav-btn" onclick="showView('reports')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg></span>Reports</button>
   <button class="nav-btn" onclick="showView('washsales')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-washsales"/></svg></span>Wash Sales</button>
-  <button class="nav-btn" onclick="showView('journal-report')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal-report"/></svg></span>Journal Report</button>
+  <button class="nav-btn" onclick="showView('journal-report')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal-report"/></svg></span>CPA Package</button>
   <button class="nav-btn" onclick="showView('audit')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-audit"/></svg></span>Audit Trail</button>
 </div>
 
@@ -1691,6 +1594,50 @@
       <div class="field" style="margin-top:12px"><label for="mt_link">Screenshot link (optional)</label><input id="mt_link" type="url" inputmode="url" placeholder="https://…"></div>
     </div>
     <div class="ui-modal-foot"><button class="btn btn-ghost" type="button" onclick="closeModal('manualTradeModal')">Cancel</button><button class="btn btn-primary" type="submit" id="mtSave">Add trade</button></div>
+  </form>
+</div>
+
+<!-- Trade journal window -->
+<div id="tradeModal" class="ui-modal" hidden aria-labelledby="tradeModalTitle">
+  <form class="ui-modal-box jr-box" onsubmit="return saveTradeNote(event)" novalidate>
+    <div class="ui-modal-head"><div><h2 class="ui-modal-title" id="tradeModalTitle"></h2><div class="field-hint" id="tradeModalSubtitle"></div></div><button class="icon-btn" type="button" onclick="closeTradeModal()" aria-label="Close">✕</button></div>
+    <div class="ui-modal-body jr-grid">
+      <div class="jr-write">
+        <fieldset>
+          <legend>Before the trade</legend>
+          <p class="jr-sub" id="tradePlanHint"></p>
+          <div class="field"><label for="tj_reason">Reason for entry</label><textarea id="tj_reason" rows="2" maxlength="5000"></textarea></div>
+          <div class="form-grid">
+            <div class="field"><label for="tj_outlook">Market view</label><select id="tj_outlook"><option value="">Not set</option><option>Bullish</option><option>Neutral</option><option>Bearish</option><option>Volatility rising</option><option>Volatility falling</option></select></div>
+            <div class="field"><label for="tj_purpose">Held as</label><select id="tj_purpose"><option value="">Not set</option><option>Trading</option><option>Investment</option></select></div>
+            <div class="field"><label for="tj_target">Profit target ($)</label><input id="tj_target" type="number" min="0" step="any" inputmode="decimal"></div>
+            <div class="field"><label for="tj_maxLoss">Maximum loss ($)</label><input id="tj_maxLoss" type="number" min="0" step="any" inputmode="decimal"></div>
+          </div>
+          <div class="field"><label for="tj_exitPlan">Exit plan</label><textarea id="tj_exitPlan" rows="2" maxlength="5000"></textarea></div>
+        </fieldset>
+        <fieldset id="tradeReviewPart">
+          <legend>After the trade</legend>
+          <div class="field"><label for="tj_exitReason">Reason for exit</label><textarea id="tj_exitReason" rows="2" maxlength="5000"></textarea></div>
+          <div class="form-grid">
+            <div class="field"><label for="tj_followedPlan">Followed the plan</label><select id="tj_followedPlan"><option value="">Not set</option><option>Yes</option><option>Partly</option><option>No</option><option>There was no plan</option></select></div>
+            <div class="field"><label for="tj_mistake">Mistake, if any</label><input id="tj_mistake" type="text" maxlength="200"></div>
+          </div>
+          <div class="field"><label for="tj_lesson">Lesson</label><textarea id="tj_lesson" rows="2" maxlength="5000"></textarea></div>
+        </fieldset>
+        <div class="field"><label for="tradeNotes">Other notes</label><textarea id="tradeNotes" rows="3" maxlength="5000"></textarea></div>
+        <p class="jr-sub" id="tradeOpenNote" hidden></p>
+        <div class="field"><label for="tradeStrategy">Strategy</label><select id="tradeStrategy" onchange="handleTradeStrategyChange()"><option value="">Not set</option><option>Iron Condor</option><option>Vertical Call Spread</option><option>Vertical Put Spread</option><option>Covered Call</option><option>Cash-Secured Put</option><option>Long Call</option><option>Long Put</option><option>Strangle</option><option>Straddle</option><option>Wheel Strategy</option><option>Stock Buy</option><option>Stock Sale</option><option>Stock Assigned (Put)</option><option>Stock Called Away (Call)</option><option value="Other">Other</option></select>
+          <input type="text" id="tradeStrategyCustom" maxlength="60" aria-label="Strategy name" placeholder="Strategy name" hidden><div class="jr-sub" id="tradeStrategyHint"></div></div>
+        <div class="field"><label for="tradeImageInput">Screenshots</label><input type="file" id="tradeImageInput" multiple accept="image/*" onchange="handleTradeImageUpload(event)"><div class="jr-sub">You can also paste an image.</div><div id="tradeImagePreview" class="jr-shots"></div></div>
+      </div>
+      <div class="jr-read">
+        <div id="tradeFacts"></div>
+        <div id="tradeChartContainer"></div>
+        <h3 class="jr-h">History</h3>
+        <div id="tradeHistory"></div>
+      </div>
+    </div>
+    <div class="ui-modal-foot"><button class="btn btn-ghost" type="button" data-cancel onclick="closeTradeModal()">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
   </form>
 </div>
 
@@ -1730,8 +1677,8 @@
 <script src="vendor/chart.umd.js"></script>
 
 <!-- Theme (applies persisted dark/light immediately) -->
-<script src="js/theme.js?v=20261228b"></script>
-<script src="js/util.js?v=20261228b"></script>
+<script src="js/theme.js?v=20261228c"></script>
+<script src="js/util.js?v=20261228c"></script>
 
 <!-- SheetJS for Excel export (only third-party script left besides Google sign-in; it is a static
      library fetch and sends none of your data. To self-host it, drop xlsx.full.min.js in /vendor
@@ -1739,31 +1686,33 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
 
 <!-- Core modules -->
-<script src="js/storage.js?v=20261228b"></script>
-<script src="js/parsing.js?v=20261228b"></script>
-<script src="js/engine.js?v=20261228b"></script>
-<script src="js/analytics.js?v=20261228b"></script>
-<script src="js/stats.js?v=20261228b"></script>
-<script src="js/chart-theme.js?v=20261228b"></script>
-<script src="js/table.js?v=20261228b"></script>
-<script src="js/charts.js?v=20261228b"></script>
+<script src="js/journal-record.js?v=20261228c"></script>
+<script src="js/storage.js?v=20261228c"></script>
+<script src="js/parsing.js?v=20261228c"></script>
+<script src="js/engine.js?v=20261228c"></script>
+<script src="js/analytics.js?v=20261228c"></script>
+<script src="js/stats.js?v=20261228c"></script>
+<script src="js/chart-theme.js?v=20261228c"></script>
+<script src="js/table.js?v=20261228c"></script>
+<script src="js/charts.js?v=20261228c"></script>
 
 <!-- View modules -->
-<script src="js/views/dashboard.js?v=20261228b"></script>
-<script src="js/views/performance.js?v=20261228b"></script>
-<script src="js/views/positions.js?v=20261228b"></script>
-<script src="js/views/trades.js?v=20261228b"></script>
-<script src="js/views/journal.js?v=20261228b"></script>
-<script src="js/views/reports.js?v=20261228b"></script>
-<script src="js/views/washsales.js?v=20261228b"></script>
-<script src="js/views/advwashsales.js?v=20261228b"></script>
-<script src="js/views/audit.js?v=20261228b"></script>
-<script src="js/views/import.js?v=20261228b"></script>
-<script src="js/views/analytics.js?v=20261228b"></script>
-<script src="js/backup.js?v=20261228b"></script>
-<script src="js/manual-trade.js?v=20261228b"></script>
-<script src="js/trade-report.js?v=20261228b"></script>
-<script src="js/insights.js?v=20261228b"></script>
+<script src="js/views/dashboard.js?v=20261228c"></script>
+<script src="js/views/performance.js?v=20261228c"></script>
+<script src="js/views/positions.js?v=20261228c"></script>
+<script src="js/views/trades.js?v=20261228c"></script>
+<script src="js/views/journal.js?v=20261228c"></script>
+<script src="js/views/cpa.js?v=20261228c"></script>
+<script src="js/views/reports.js?v=20261228c"></script>
+<script src="js/views/washsales.js?v=20261228c"></script>
+<script src="js/views/advwashsales.js?v=20261228c"></script>
+<script src="js/views/audit.js?v=20261228c"></script>
+<script src="js/views/import.js?v=20261228c"></script>
+<script src="js/views/analytics.js?v=20261228c"></script>
+<script src="js/backup.js?v=20261228c"></script>
+<script src="js/manual-trade.js?v=20261228c"></script>
+<script src="js/trade-report.js?v=20261228c"></script>
+<script src="js/insights.js?v=20261228c"></script>
 
 <!-- Global filter (applies date range across all views) -->
 
@@ -1785,8 +1734,8 @@ if (FS_SUPPORTED) {
 </script>
 
 <!-- Router + boot (must be last) -->
-<script src="js/date-presets.js?v=20261228b"></script>
-<script src="js/main.js?v=20261228b"></script>
+<script src="js/date-presets.js?v=20261228c"></script>
+<script src="js/main.js?v=20261228c"></script>
 
 <!-- Fixed bottom status bar -->
 <div class="status-bar" id="fsStatus" role="status" aria-live="polite"></div>

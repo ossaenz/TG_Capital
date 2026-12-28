@@ -7,11 +7,11 @@ function app() {
   const c = {
     console, URL, URLSearchParams, Blob, setTimeout: () => 0, clearTimeout() {}, addEventListener() {}, addLog() {}, refreshAll() {},
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
-    document: { getElementById: () => null, addEventListener() {}, querySelectorAll: () => [], documentElement: {} },
+    document: { getElementById: () => null, addEventListener() {}, querySelectorAll: () => [], documentElement: {} }, MutationObserver: class { observe() {} },
   };
   c.window = c;
   vm.createContext(c);
-  for (const f of ['util', 'storage', 'parsing', 'engine', 'analytics', 'stats', 'date-presets'])
+  for (const f of ['util', 'journal-record', 'storage', 'parsing', 'engine', 'analytics', 'stats', 'table', 'date-presets', 'views/journal'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), c, { filename: f + '.js' });
   vm.runInContext("var dashboardInstruments = 'all'", c);
   c.run = src => vm.runInContext(src, c);
@@ -24,6 +24,45 @@ const PUT = 'SPY 01/16/2026 500.00 P', CALL = 'IBM 01/16/2026 110.00 C';
 const net = c => c.run('buildPositions().closedTrades.reduce((s, t) => s + t.netPnl, 0)');
 
 const tests = {
+  'every journal change keeps its date and the earlier text; app-written text never counts as the trader\'s'() {
+    const c = app();
+    c.imp([row('01/05/2026', 'Sell to Open', PUT, 1, 1, 100), row('01/16/2026', 'Expired', PUT, 1, '', '')]);
+    const rec = () => c.run('tradeRecord(buildPositions().closedTrades[0], journalIndex())');
+    c.run("var e = db.journalEntries.find(e => e.action === 'Expired'); e.notes = _autoNoteForOutcome(e, buildPositions().closedTrades)");
+    assert.match(rec().autoNote, /expired worthless/); assert.equal(rec().reviewed, false); assert.equal(rec().strategyYours, false);
+    c.run("journalSet(e, { notes: 'Held too long', strategy: 'Cash-Secured Put' }, '2026-01-17T15:00:00.000Z'); journalSet(e, { notes: 'Held to expiry' }, '2026-02-01T15:00:00.000Z')");
+    assert.equal(rec().notes, 'Held to expiry'); assert.match(rec().autoNote, /expired worthless/); assert.equal(rec().strategyYours, true);
+    assert.deepEqual(JSON.parse(c.run('JSON.stringify(e.history.map(h => h.from))')), ['', 'Held too long']);
+    assert.equal(c.run("journalSet(e, { notes: 'Held to expiry' })"), false);
+    c.run("var o = db.journalEntries.find(e => e.action === 'Sell to Open'); journalSet(o, { reason: 'Support at 500' }, '2026-01-05T15:00:00.000Z'); journalSet(o, { exitPlan: 'Close at 50%' }, '2026-03-01T15:00:00.000Z')");
+    assert.equal(rec().planned, true);
+    assert.equal(c.run("writtenWhen(o, 'reason', '2026-01-05', '2026-01-16').late"), false);
+    assert.equal(c.run("writtenWhen(o, 'exitPlan', '2026-01-05', '2026-01-16').text"), 'written after the trade closed');
+  },
+  'journal edits made on two devices are both kept'() {
+    const c = app(), m = (a, b) => { c._a = a; c._b = b; return JSON.parse(c.run('JSON.stringify(mergeJournalEntry(_a, _b))')); };
+    const h = (at, field, from = '') => ({ at: `2026-01-${at}T00:00:00.000Z`, field, from }), base = { id: 'j', createdAt: '2026-01-01T00:00:00.000Z' };
+    const a = { ...base, updatedAt: '2026-01-03T00:00:00.000Z', reason: 'A', lesson: 'old lesson', history: [h('02', 'reason'), h('03', 'lesson')] };
+    const b = { ...base, updatedAt: '2026-01-05T00:00:00.000Z', lesson: 'new lesson', history: [h('05', 'lesson')] };
+    for (const r of [m(a, b), m(b, a)]) {
+      assert.equal(r.reason, 'A'); assert.equal(r.lesson, 'new lesson');
+      assert.ok(r.history.some(x => x.from === 'old lesson'));
+      assert.deepEqual(m(r, b), r);   // merging again adds nothing
+    }
+  },
+  'tax lines: sold options, split holding periods, and totals that equal the ledger'() {
+    const c = app();
+    c.imp([row('01/02/2024', 'Buy', 'IBM', 50, 100, -5000), row('01/05/2026', 'Buy', 'IBM', 50, 120, -6000), row('02/06/2026', 'Sell', 'IBM', 100, 130, 13000),
+      row('01/05/2026', 'Sell to Open', PUT, 1, 1, 100), row('01/16/2026', 'Expired', PUT, 1, '', ''), row('01/06/2026', 'Buy to Open', CALL, 1, 2, -200), row('01/16/2026', 'Expired', CALL, 1, '', '')]);
+    const d = c.run("cpaPackage('2026-01-01', '2026-12-31')"), by = f => d.lines.find(f);
+    assert.equal(d.lines.filter(l => l.trade.symbol === 'IBM').length, 2);
+    assert.deepEqual([by(l => l.term === 'LT').gain, by(l => l.acquired === '2026-01-05' && !l.written).gain], [1500, 500]);
+    const put = by(l => l.written); assert.deepEqual([put.acquired, put.sold, put.proceeds, put.basis], ['2026-01-16', '2026-01-05', 100, 0]);
+    assert.equal(by(l => l.trade.symbol === CALL).gain, -200);
+    assert.equal(d.total.gain, net(c)); assert.equal(d.total.gain, 1900);
+    assert.equal(d.lateStart, false); assert.equal(c.run("cpaPackage('2026-01-01', '2026-12-31')").last, '2026-02-06');
+    assert.equal(c.run("cpaPackage('2025-01-01', '2026-01-31')").earlyEnd, false); assert.equal(c.run("cpaPackage('2026-01-01', '2026-03-31')").earlyEnd, true);
+  },
   'a lot closed in pieces pays its premium once'() {
     const c = app();
     c.imp([row('01/05/2026', 'Sell to Open', PUT, 3, 1, 300), row('01/06/2026', 'Buy to Close', PUT, 1, .5, -50), row('01/07/2026', 'Buy to Close', PUT, 1, .5, -50)]);

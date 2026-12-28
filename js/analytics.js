@@ -166,6 +166,9 @@ function isDividendHoldingPeriodMet(symbol, dividendDate, allTxns) {
   return overlapDays > 60;
 }
 
+// Section 1256 contracts: cash-settled index options and futures, taxed 60% long-term and 40% short-term.
+const SEC1256_SYMBOLS = new Set(['SPX','SPXW','NDX','NDXP','RUT','VIX','XSP','/ES','/MES','/NQ','/MNQ','/RTY','/M2K']);
+
 function computeStatsByDateRange(dateStart, dateEnd) {
   const { openPositions, closedTrades } = buildPositions();
   
@@ -266,7 +269,6 @@ function computeStatsByDateRange(dateStart, dateEnd) {
   // ── Tax estimates ─────────────────────────────────────
   // Section 1256 instruments (cash-settled index options & futures):
   // 60% long-term (20%) + 40% short-term (37%) = 26.8% blended at top bracket.
-  const SEC1256_SYMBOLS = new Set(['SPX','SPXW','NDX','NDXP','RUT','VIX','XSP','/ES','/MES','/NQ','/MNQ','/RTY','/M2K']);
   const STCG_RATE  = 0.37;   // top federal short-term bracket
   const LTCG_RATE  = 0.20;   // top federal long-term bracket
   const SEC1256_RATE = (0.60 * LTCG_RATE) + (0.40 * STCG_RATE);  // = 0.268

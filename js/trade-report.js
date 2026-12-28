@@ -137,7 +137,8 @@ function renderTradeReport(t) {
     </div>
     <div class="field" style="margin-top:14px">
       <label for="trNotes">Notes &amp; reasoning</label>
-      <textarea id="trNotes" rows="5" maxlength="5000" placeholder="Why you took it, what you'd change…">${esc(entry ? entry.notes || '' : '')}</textarea>
+      <textarea id="trNotes" rows="5" maxlength="5000" placeholder="Why you took it, what you'd change…">${esc(noteParts(entry).own)}</textarea>
+      ${noteParts(entry).auto ? `<div class="field-hint">Written by the app: ${esc(noteParts(entry).auto.replace('Auto-note: ', ''))}</div>` : ''}
       <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn btn-sm btn-primary" type="button" onclick="trSaveNotes()">Save notes</button></div>
     </div>
     <div class="field-hint">Realized P&amp;L is from closed lots only. Open positions are not shown here. R multiple needs an R value set in Insights.</div>`;
@@ -154,8 +155,7 @@ function trToggleTag(tag) {
   const e = trCloseEntry(t, true);
   const set = new Set(Array.isArray(e.tags) ? e.tags : []);
   set.has(tag) ? set.delete(tag) : set.add(tag);
-  e.tags = [...set].slice(0, 20);
-  e.updatedAt = new Date().toISOString();
+  journalSet(e, { tags: [...set].slice(0, 20) });
   _trPersist();
   renderTradeReport(t);
 }
@@ -164,15 +164,14 @@ function trAddCustomTag() {
   const input = document.getElementById('trCustomTag');
   const v = (input.value || '').replace(/[<>"'`]/g, '').trim().slice(0, 40);
   if (!v) return;
-  if (_trCurrentKey) { const t = trFind(_trCurrentKey); if (t) { const e = trCloseEntry(t, true); e.tags = [...new Set([...(e.tags || []), v])].slice(0, 20); e.updatedAt = new Date().toISOString(); _trPersist(); renderTradeReport(t); } }
+  if (_trCurrentKey) { const t = trFind(_trCurrentKey); if (t) { const e = trCloseEntry(t, true); journalSet(e, { tags: [...new Set([...(e.tags || []), v])].slice(0, 20) }); _trPersist(); renderTradeReport(t); } }
   input.value = '';
 }
 
 function trSaveNotes() {
   const t = _trCurrentKey && trFind(_trCurrentKey); if (!t) return;
   const e = trCloseEntry(t, true);
-  e.notes = (document.getElementById('trNotes').value || '').slice(0, 5000);
-  e.updatedAt = new Date().toISOString();
+  journalSet(e, { notes: (document.getElementById('trNotes').value || '').slice(0, 5000) });
   _trPersist('Notes saved.');
 }
 

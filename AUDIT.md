@@ -41,6 +41,9 @@ Severity: Critical = lost data or wrong money. Effort: S under an hour, M a day,
 | 30 | TD Ameritrade expiration and assignment rows were ignored, so 2024 positions stayed open and their P&L was missing | High | S | Fixed |
 | 31 | JBLU, BULL and UWMC were labelled ETFs | Low | S | Fixed, including saved rows |
 | 32 | Closed Trades labelled bought options "Sell to open", and its explanation subtracted fees twice (the P&L itself was right) | Medium | S | Fixed |
+| 33 | Journal Report could not serve a CPA: order counts instead of trades, no gain, basis, dates or term, and app-written notes counted as documentation | High | L | Fixed: replaced by the CPA Package |
+| 34 | Journal edits overwrote earlier text without a trace; there were no fields for a plan or a review | High | M | Fixed: dated history, plan and review per trade |
+| 35 | A sale covering lots bought on different days took its term from the oldest lot only | Medium | S | Fixed in the CPA Package. Reports and estimated tax still use the oldest lot (no effect on 2024 to 2026 data) |
 
 **Worth keeping:** no build step, local-only processing, the unmatched-close list, premium deferral on assignment,
 restore preview, theme tokens, escaping of imported text, and the trade report drawer.

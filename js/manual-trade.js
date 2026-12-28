@@ -170,7 +170,10 @@ function saveManualTrade(ev) {
       };
       if (!e.strategy && typeof inferStrategy === 'function') e.strategy = inferStrategy(e) || '';
       const carriesNotes = closeTxn ? i === 1 : i === 0;           // notes/link live on the closing leg, else the opening leg
-      if (carriesNotes) { e.notes = v.notes; if (v.link) e.screenshotLink = v.link; }
+      const isOpen = x => ['Buy', 'Buy to Open', 'Sell to Open'].includes(x.action), old = prior?.journal.find(x => isOpen(x) === isOpen(e));
+      if (old) for (const k of ['history', 'strategyBy', 'legGroupId', ...Object.keys(JOURNAL_FIELDS)]) if (old[k] != null && k !== 'strategy' && k !== 'screenshots') e[k] = old[k];
+      if (strategy) { const s = e.strategy; e.strategy = old?.strategy || ''; journalSet(e, { strategy: s }, now); }
+      if (carriesNotes) { journalSet(e, { notes: v.notes }, now); if (v.link) e.screenshotLink = v.link; }
       if (i === 1) e.linkedOpenTransactionId = openTxn.id;
       db.journalEntries.push(e);
     });
@@ -222,7 +225,7 @@ function mtPrefill(mid) {
   // Prefer what the journal currently says (the user may have edited notes/strategy there since).
   const e = snap.journal.find(x => x.notes) || snap.journal[snap.journal.length - 1];
   if (e) {
-    mtEl('notes').value = e.notes || '';
+    mtEl('notes').value = noteParts(e).own;
     mtEl('link').value = e.screenshotLink || '';
     const s = e.strategy || '';
     if (JOURNAL_STRATEGIES.includes(s)) mtEl('strategy').value = s;
