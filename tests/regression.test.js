@@ -77,6 +77,11 @@ const tests = {
     const r = c.run("expiryLadder(_p, '2026-01-10')");
     assert.deepEqual(Array.from(r, x => [x.expiry, x.cash, x.shares, x.contracts.length]), [['2026-01-16', 0, 200, 1], ['2026-02-20', 100000, 0, 1]]);
   },
+  'markup in a restored file cannot reach the page through numeric fields'() {
+    const c = app(); c._t = { action: 'Sell to Open', symbol: 'IBM 01/16/2026 90.00 P', date: '2026-01-02', quantity: '1', price: '<img onerror=x>', strike: '<img onerror=x>', amount: '12.5', fees: '<b>' };
+    const t = c.run('sanitizeTransaction(_t)');
+    assert.deepEqual([t.quantity, t.price, t.strike, t.amount, t.fees], [1, null, null, 12.5, 0]);
+  },
   'called-away calls are counted; long puts are not assignment exposure'() {
     const c = app();
     c.imp([row('01/05/2026', 'Sell to Open', CALL, 1, 1, 100), row('01/16/2026', 'Assigned', CALL, 1, '', ''), row('01/05/2026', 'Buy to Open', PUT, 1, 1, -100)]);

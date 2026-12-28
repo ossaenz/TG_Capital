@@ -201,7 +201,7 @@ function _renderUnmatchedCloses() {
       <td>${esc(u.action) || '—'}</td>
       <td class="r">${u.qty || 0}</td>
       <td class="r">${u.amount != null ? '$' + u.amount.toFixed(2) : '—'}</td>
-      <td style="color:var(--text2);font-size:11px;">${u.reason}</td>
+      <td style="color:var(--text2);font-size:11px;">${esc(u.reason)}</td>
       <td><button class="btn btn-sm" onclick="prefillOpening(${i})">+ Opening</button></td>
     </tr>`).join('');
 }
@@ -266,5 +266,5 @@ function _renderCorporateEvents() {
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .map(e => `<tr><td>${esc(e.date) || '—'}</td><td>${esc(e.action)}</td><td style="font-family:var(--mono);">${esc(e.symbol)}</td>
       <td style="color:${e.handled ? 'var(--green)' : 'var(--amber)'}">${e.handled ? 'Applied' : 'Needs review'}</td>
-      <td style="color:var(--text2);font-size:11px;">${e.detail || ''}</td></tr>`).join('');
+      <td style="color:var(--text2);font-size:11px;">${esc(e.detail || '')}</td></tr>`).join('');
 }

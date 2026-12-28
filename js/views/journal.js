@@ -212,7 +212,7 @@ function _renderJournalEntries() {
 
     const otherLegs = _legGroupMembers(entry).filter(e => e !== entry);
     const pairedHtml = otherLegs.length
-      ? `<div style="margin-top:8px;font-size:11px;color:var(--accent);">🔗 Paired with ${otherLegs.map(l => _legLabel(l).split(' · ').slice(1, 3).join(' ')).join(', ')}</div>`
+      ? `<div style="margin-top:8px;font-size:11px;color:var(--accent);">🔗 Paired with ${otherLegs.map(l => _legLabel(l).split(' · ').slice(1, 3).join(' ')).map(esc).join(', ')}</div>`
       : '';
 
     return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;cursor:pointer;transition:all 0.2s;" onclick="openJournalEntry(${jsq(entry.id)})" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
@@ -768,7 +768,7 @@ function renderJournalLegRows() {
 
   rows.innerHTML = journalLegDraft.map((id, i) => {
     const options = candidates.map(c =>
-      `<option value="${c.id}" ${c.id === id ? 'selected' : ''} ${c.id !== id && journalLegDraft.includes(c.id) ? 'disabled' : ''}>${_legLabel(c)}</option>`
+      `<option value="${c.id}" ${c.id === id ? 'selected' : ''} ${c.id !== id && journalLegDraft.includes(c.id) ? 'disabled' : ''}>${esc(_legLabel(c))}</option>`
     ).join('');
     return `
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
@@ -854,9 +854,9 @@ function updateJournalSummary() {
   const summary = `
     <div style="margin-bottom:12px;"><strong>${esc(symbol)}${esc(strikeExp)}</strong></div>
     <div><strong>Action:</strong> ${esc(e.action)}</div>
-    <div><strong>Quantity:</strong> ${e.quantity}</div>
+    <div><strong>Quantity:</strong> ${esc(e.quantity)}</div>
     <div><strong>Price:</strong> $${(e.price || 0).toFixed(2)}</div>
-    <div><strong>Date:</strong> ${e.date}</div>
+    <div><strong>Date:</strong> ${esc(e.date)}</div>
     <div><strong>Total Value:</strong> $${((e.quantity || 0) * (e.price || 0)).toFixed(2)}</div>
   `;
   document.getElementById('journalSummary').innerHTML = summary;

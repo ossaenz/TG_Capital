@@ -126,9 +126,9 @@ function sanitizeTransaction(rawTxn) {
   t.symbol = sanitizeSymbol(t.symbol, t.action);
   t.rawDate = (t.rawDate || '').trim();
   t.date = t.date || parseDate(t.rawDate) || null;
-  t.quantity = t.quantity === '' ? null : t.quantity;
-  t.price = t.price === '' ? null : t.price;
-  t.fees = t.fees || 0;
+  // Restored files can hold any type here, and views print these without escaping.
+  for (const k of ['quantity', 'price', 'amount', 'strike']) t[k] = t[k] == null || t[k] === '' || !Number.isFinite(Number(t[k])) ? null : Number(t[k]);
+  t.fees = Number(t.fees) || 0;
   t.description = (t.description || '').trim();
   t.acctgRuleCd = t.acctgRuleCd == null ? '' : String(t.acctgRuleCd).trim();
   if (t.instrument === 'stock' || t.instrument === 'etf') t.instrument = classifyInstrument(t.symbol);   // re-label rows saved under an older ETF list
