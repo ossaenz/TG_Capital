@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════
 // CHARTS
 // ════════════════════════════════════════════════════════
-let pnlChartInst = null, symbolChartInst = null, typeChartInst = null;
+let pnlChartInst = null, symbolChartInst = null, monthChartInst = null;
 let performanceChartInst = null;
 let performancePeriod = 'daily';
 let performanceInstruments = 'options-only';
@@ -17,11 +17,7 @@ let dashboardInstruments = 'options-only';  // 'options-only' or 'all'
 
 function populateYearSelects() {
   // Determine year range: from oldest data to current year
-  const allDates = [
-    ...db.transactions.map(t => t.date || ''),
-    ...db.trades?.map(t => t.openDate || '') || [],
-    ...db.trades?.map(t => t.closeDate || '') || []
-  ].filter(d => d);
+  const allDates = db.transactions.map(t => t.date).filter(Boolean);
   
   let minYear = new Date().getFullYear();
   let maxYear = new Date().getFullYear();
@@ -45,8 +41,7 @@ function populateYearSelects() {
    document.getElementById('closedYearSelect'),   document.getElementById('tradeYearSelect'),
    document.getElementById('openYearSelect')].forEach(select => {
     if (!select) return;
-    // Keep 'All Years' option, remove old options
-    const allYearsOption = select.querySelector('option[value=""]');
+    const current = select.value;   // rebuilding the list must not silently reset the user's choice
     while (select.options.length > 1) select.remove(1);
     
     // Add year options
@@ -56,6 +51,8 @@ function populateYearSelects() {
       option.textContent = String(year);
       select.appendChild(option);
     }
+    select.value = current;
+    if (select.selectedIndex < 0) select.value = '';
   });
 
   // Default Performance tab to the most recent year that has closed trade data
@@ -80,14 +77,9 @@ function populateYearSelects() {
 
 function renderCharts(closedTrades) {
   // P&L curve (cumulative, by date)
-  const sorted = [...closedTrades].sort((a, b) => (a.closeDate || '').localeCompare(b.closeDate || ''));
-  let cum = 0;
-  const pnlLabels = [], pnlData = [];
-  for (const t of sorted) {
-    cum += t.netPnl || 0;
-    pnlLabels.push(t.closeDate || '');
-    pnlData.push(parseFloat(cum.toFixed(2)));
-  }
+  const days = equitySeries(closedTrades);
+  const pnlLabels = days.map(d => d.date), pnlData = days.map(d => +d.equity.toFixed(2));
+  const cum = pnlData[pnlData.length - 1] || 0;
 
   destroyChart(pnlChartInst);
   const tc = themeColors();
@@ -112,29 +104,17 @@ function renderCharts(closedTrades) {
   symbolChartInst = new Chart(document.getElementById('symbolChart'), {
     type: 'bar',
     data: { labels: symEntries.map(e => e[0]), datasets: [{ data: symVals, borderWidth: 1, borderRadius: 3, ...pnlBarColors(symVals) }] },
-    options: chartOptions({ money: true })
+    options: chartOptions({ money: true, extra: { onClick: (e, hits) => { if (hits.length) drillRealized(symEntries[hits[0].index][0]); } } })
   });
 
-  // Trade type breakdown
-  const actionCounts = {};
-  for (const t of db.transactions) {
-    const a = t.action || 'Other';
-    actionCounts[a] = (actionCounts[a] || 0) + 1;
-  }
-  const typeEntries = Object.entries(actionCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
-  const palette = [tc.accent, tc.green, tc.red, tc.amber, tc.purple, tc.teal, tc.text2];
-
-  destroyChart(typeChartInst);
-  typeChartInst = new Chart(document.getElementById('typeChart'), {
-    type: 'doughnut',
-    data: {
-      labels: typeEntries.map(e => e[0]),
-      datasets: [{ data: typeEntries.map(e => e[1]), backgroundColor: palette, borderColor: tc.surface, borderWidth: 2 }]
-    },
-    options: chartOptions({ money: false, legend: true, extra: {
-      cutout: '62%', scales: { x: { display: false }, y: { display: false } },
-      interaction: { mode: 'nearest', intersect: true },
-      plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.formattedValue}` } } } } })
+  const byMonth = {};
+  for (const t of closedTrades) if (t.closeDate) byMonth[t.closeDate.slice(0, 7)] = (byMonth[t.closeDate.slice(0, 7)] || 0) + (t.netPnl || 0);
+  const months = Object.keys(byMonth).sort().slice(-24), monthVals = months.map(m => +byMonth[m].toFixed(2));
+  destroyChart(monthChartInst);
+  monthChartInst = new Chart(document.getElementById('monthChart'), {
+    type: 'bar',
+    data: { labels: months.map(m => periodLabel(m, 'monthly')), datasets: [{ data: monthVals, borderWidth: 1, borderRadius: 3, ...pnlBarColors(monthVals) }] },
+    options: chartOptions({ money: true, xTicks: 6 })
   });
 }
 

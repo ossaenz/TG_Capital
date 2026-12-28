@@ -190,7 +190,8 @@ function renderClosedPositions() {
     }
 
     // ── OPEN LEG row ──
-    const openAction   = t.via === 'sold' ? 'BUY' : 'SELL TO OPEN';
+    const isLong       = isOpt && t.openCredit < 0;
+    const openAction   = t.via === 'sold' ? 'Buy' : isLong ? 'Buy to open' : 'Sell to open';
     const openPriceStr = isOpt
       ? (t.openPrice ? '$' + t.openPrice.toFixed(2) + '/contract' : '—')
       : (t.openPrice ? '$' + t.openPrice.toFixed(2) + '/share' : '—');
@@ -202,10 +203,10 @@ function renderClosedPositions() {
     html.push(`<tr class="leg-open" style="background:var(--bg2)">
       <td rowspan="3" style="border-right:2px solid var(--border-hi);vertical-align:top;padding-top:12px">
         ${instBdg}<br>
-        <span style="font-size:10px;font-family:var(--mono);color:var(--text2);margin-top:4px;display:block">${qty}x contract${qty>1?'s':''}</span>
+        <span style="font-size:11px;font-family:var(--mono);color:var(--text2);margin-top:4px;display:block">${qty}x contract${qty>1?'s':''}</span>
       </td>
       <td style="padding-top:10px">
-        <span style="font-size:10px;font-family:var(--mono);color:var(--text2);text-transform:uppercase;letter-spacing:.08em">${openAction}</span><br>
+        <span style="font-size:11px;font-family:var(--mono);color:var(--text2);">${openAction}</span><br>
         ${contractLabel}
       </td>
       <td style="color:var(--text2);font-size:12px;padding-top:14px">${t.openDate || '—'}</td>
@@ -218,38 +219,38 @@ function renderClosedPositions() {
     // ── CLOSE LEG row ──
     let closeAction2, closePriceStr, closeAmtStr, viaBadge;
     if (t.via === 'expired') {
-      closeAction2  = 'EXPIRED WORTHLESS';
+      closeAction2  = 'Expired';
       closePriceStr = '<span style="color:var(--text2)">$0.00</span>';
       closeAmtStr   = '<span style="color:var(--text2)">$0.00</span>';
-      viaBadge      = '<span class="badge badge-expired">EXPIRED WORTHLESS</span>';
+      viaBadge      = '<span class="badge badge-expired">Expired worthless</span>';
     } else if (t.via === 'assigned') {
-      closeAction2  = 'ASSIGNED';
+      closeAction2  = 'Assigned';
       closePriceStr = t.strike != null ? `<span style="color:var(--amber)">$${t.strike.toFixed(2)} strike</span>` : '—';
       closeAmtStr   = '<span style="color:var(--amber)">Stock received</span>';
       viaBadge      = t.basisDeferred
-        ? '<span class="badge badge-assigned">ASSIGNED</span><br><span style="font-size:9px;color:var(--text2);">premium → cost basis</span>'
-        : '<span class="badge badge-assigned">ASSIGNED</span>';
+        ? '<span class="badge badge-assigned">Assigned</span><br><span style="font-size:11px;color:var(--text2);">premium → cost basis</span>'
+        : '<span class="badge badge-assigned">Assigned</span>';
     } else if (t.via === 'exercised') {
-      closeAction2  = 'CALLED AWAY';
+      closeAction2  = 'Called away';
       closePriceStr = t.strike != null ? `<span style="color:var(--green)">$${t.strike.toFixed(2)} strike</span>` : '—';
       closeAmtStr   = '<span style="color:var(--green)">Shares called away</span>';
-      viaBadge      = '<span class="badge badge-closed" style="background:#1f2c1f;color:var(--green);border-color:#2d4a2d">CALLED AWAY</span>';
+      viaBadge      = '<span class="badge badge-closed">Called away</span>';
     } else if (t.via === 'sold') {
-      closeAction2  = 'SELL';
+      closeAction2  = 'Sell';
       closePriceStr = t.closePrice ? '$' + t.closePrice.toFixed(2) + '/share' : '—';
       closeAmtStr   = `<span class="pos g">+${fmt$(t.closeCost)}</span>`;
-      viaBadge      = '<span class="badge badge-closed">SOLD</span>';
+      viaBadge      = '<span class="badge badge-closed">Sold</span>';
     } else {
-      closeAction2  = t.closeAction || 'BUY TO CLOSE';
+      closeAction2  = t.closeAction || (isLong ? 'Sell to close' : 'Buy to close');
       closePriceStr = t.closePrice ? `<span style="color:var(--red)">$${t.closePrice.toFixed(2)}/contract</span>` : '—';
-      closeAmtStr   = t.closeCost  ? `<span class="pos r">${fmt$(t.closeCost)}</span>` : '—';
-      viaBadge      = '<span class="badge badge-closed">BUY TO CLOSE</span>';
+      closeAmtStr   = t.closeCost  ? `<span class="pos ${isLong ? 'g' : 'r'}">${fmt$(t.closeCost)}</span>` : '—';
+      viaBadge      = '<span class="badge badge-closed">Closed</span>';
     }
     const closeFeesStr = t.closeFees > 0 ? `<span style="color:var(--text2)">-${fmt$(t.closeFees)}</span>` : '<span style="color:var(--text2)">—</span>';
 
     html.push(`<tr class="leg-close">
       <td>
-        <span style="font-size:10px;font-family:var(--mono);color:var(--text2);text-transform:uppercase;letter-spacing:.08em">${closeAction2}</span><br>
+        <span style="font-size:11px;font-family:var(--mono);color:var(--text2);">${closeAction2}</span><br>
         ${viaBadge}
       </td>
       <td style="color:var(--text2);font-size:12px">${t.closeDate || '—'}</td>
@@ -264,20 +265,22 @@ function renderClosedPositions() {
     const totalFStr = `<span style="color:var(--red)">-${fmt$(t.fees)}</span>`;
     const netStr    = `<span class="pos ${netCls}" style="font-size:14px;font-weight:700">${fmt$(t.netPnl)}</span>`;
 
-    // P&L math breakdown inline: e.g.  +$195.34 − $6.66 − $1.32 = $187.36
+    // Broker amounts are already net of fees, so fees are not subtracted again here.
     let mathLine = '';
     if (t.via === 'expired') {
-      mathLine = `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} &minus; fees ${fmt$(t.fees)} = </span>`;
+      mathLine = `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} = </span>`;
     } else if (t.via === 'assigned') {
       mathLine = t.basisDeferred
         ? `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} rolled into stock cost basis — no gain/loss recognized until sold. Realized today: </span>`
-        : `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} &minus; fees ${fmt$(t.fees)} = </span>`;
+        : `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} = </span>`;
     } else if (t.via === 'exercised') {
-      mathLine = `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} &minus; fees ${fmt$(t.fees)} = </span>`;
+      mathLine = `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} = </span>`;
     } else if (t.via === 'sold') {
-      mathLine = `<span style="color:var(--text2);font-size:11px">Proceeds ${fmt$(t.closeCost)} &minus; cost ${fmt$(Math.abs(t.openCredit))} &minus; fees ${fmt$(t.fees)} = </span>`;
+      mathLine = `<span style="color:var(--text2);font-size:11px">Proceeds ${fmt$(t.closeCost)} &minus; cost ${fmt$(Math.abs(t.openCredit))} = </span>`;
+    } else if (isLong) {
+      mathLine = `<span style="color:var(--text2);font-size:11px">Sold for ${fmt$(Math.abs(t.closeCost))} &minus; paid ${fmt$(Math.abs(t.openCredit))} = </span>`;
     } else {
-      mathLine = `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} &minus; close cost ${fmt$(Math.abs(t.closeCost))} &minus; fees ${fmt$(t.fees)} = </span>`;
+      mathLine = `<span style="color:var(--text2);font-size:11px">Premium ${fmt$(t.openCredit)} &minus; close cost ${fmt$(Math.abs(t.closeCost))} = </span>`;
     }
 
     html.push(`<tr class="leg-summary" style="border-bottom:2px solid var(--border-hi)">
@@ -332,9 +335,11 @@ function renderPositions() {
   else if (posFilter === 'put') pos = pos.filter(p => p.optionType === 'put');
   else if (posFilter === 'call') pos = pos.filter(p => p.optionType === 'call');
 
+  pos = [...pos].sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999') || a.symbol.localeCompare(b.symbol));   // soonest expiry first
+  const daysLeft = e => Math.round((Date.parse(e) - Date.parse(todayISO())) / 86400000);
   const tbody = document.querySelector('#positionsTable tbody');
   if (pos.length === 0) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="11">No open positions.</td></tr>';
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="10">No open positions.</td></tr>';
     return;
   }
   tbody.innerHTML = pos.map(p => {
@@ -346,10 +351,9 @@ function renderPositions() {
       <td class="r">${p.avgCost !== null ? fmt$(p.avgCost) : '—'}</td>
       <td class="r">${p.strike ? '$' + p.strike : '—'}</td>
       <td>${p.expiry || '—'}</td>
+      <td class="r">${p.expiry ? (daysLeft(p.expiry) < 0 ? '<span class="pos r">past expiry</span>' : daysLeft(p.expiry)) : '—'}</td>
       <td>${p.openDate || '—'}</td>
-      <td>${statusBadge('open')}</td>
       <td class="r"><span class="pos g">${p.premiumRcvd ? fmt$(p.premiumRcvd) : '—'}</span></td>
-      <td class="r">—</td>
     </tr>`;
   }).join('');
 }

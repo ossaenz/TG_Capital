@@ -11,18 +11,18 @@
 function applyChartDefaults() {
   if (typeof Chart === 'undefined') return;
   const c = themeColors();
-  Chart.defaults.font.family = "'JetBrains Mono', ui-monospace, monospace";
+  Chart.defaults.font.family = "'Archivo', system-ui, sans-serif";
   Chart.defaults.font.size = 11;
   Chart.defaults.color = c.text1;
   Chart.defaults.borderColor = c.grid;
   Chart.defaults.animation = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 350 };
   Chart.defaults.plugins.legend.labels.color = c.text1;
   Chart.defaults.plugins.legend.labels.boxWidth = 10;
-  Chart.defaults.plugins.legend.labels.font = { family: "'Inter', system-ui, sans-serif", size: 11 };
+  Chart.defaults.plugins.legend.labels.font = { family: "'Archivo', system-ui, sans-serif", size: 11 };
   const tt = Chart.defaults.plugins.tooltip;
   tt.backgroundColor = c.raised; tt.titleColor = c.text0; tt.bodyColor = c.text1;
   tt.borderColor = c.border; tt.borderWidth = 1; tt.padding = 10; tt.cornerRadius = 6;
-  tt.displayColors = false; tt.titleFont = { family: "'JetBrains Mono', monospace", size: 11, weight: '700' };
+  tt.displayColors = false; tt.titleFont = { family: "'Archivo', system-ui, sans-serif", size: 11, weight: '600' };
 }
 
 /**

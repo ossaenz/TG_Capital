@@ -46,6 +46,106 @@ function setDashboardInstruments(instruments, btn) {
 }
 
 
+// ── Comparison with the previous period ─────────────────
+/** Same span one year earlier for ranges starting Jan 1, else the equally long span just before. */
+function previousRange(start, end) {
+  const today = todayISO();
+  if (!start || start > today) return null;
+  if (!end || end > today) end = today;
+  if (start.endsWith('-01-01') && start.slice(0, 4) === end.slice(0, 4)) {
+    const y = Number(start.slice(0, 4)) - 1;
+    return [`${y}-01-01`, `${y}${end.slice(4)}`];
+  }
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 86400000);
+  return [addDaysISO(start, -days - 1), addDaysISO(start, -1)];
+}
+
+function realizedComparison(realized) {
+  const prev = previousRange(dashboardDateStart, dashboardDateEnd);
+  if (!prev) return dashboardDateStart ? '' : 'Pick a year or range to compare with the period before';
+  const first = db.transactions.reduce((m, t) => (t.date && t.date < m ? t.date : m), '9999');
+  if (first > prev[1]) return `No earlier data to compare (ledger starts ${first})`;
+  const before = computeStatsByDateRange(prev[0], prev[1]).realized, d = realized - before;
+  return `${d >= 0 ? '▲' : '▼'} ${fmtSigned(d)} vs ${prev[0]} to ${prev[1]} (${fmt$(before)})` + (first > prev[0] ? ` · partial, ledger starts ${first}` : '');
+}
+
+// ── Needs attention ─────────────────────────────────────
+function dashboardAlerts(openPositions) {
+  const out = [], today = todayISO(), week = addDaysISO(today, 7);
+  const add = (level, text, view, action) => out.push({ level, text, view, action });
+  const n = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+  if (!db.transactions.length) return out;
+  const { unmatchedCloses, corporateEvents } = buildPositions();
+  const opts = openPositions.filter(p => p.instrument === 'option' && p.expiry);
+  const names = ps => [...new Set(ps.map(p => p.underlying))].slice(0, 4).join(', ');
+
+  const stale = opts.filter(p => p.expiry < today);
+  if (stale.length) add('high', `${n(stale.length, 'option position')} past expiry but still open (${names(stale)}). The closing rows are probably not imported yet.`, 'import', 'Import');
+  const soon = opts.filter(p => p.expiry >= today && p.expiry <= week);
+  if (soon.length) add('warn', `${n(soon.length, 'option position')} expiring within 7 days (${names(soon)}).`, 'positions', 'View');
+
+  const puts = opts.filter(p => p.optionType === 'put' && p.direction === 'short' && p.expiry >= today);
+  const exposure = {};
+  for (const p of puts) exposure[p.underlying] = (exposure[p.underlying] || 0) + p.strike * p.qty * 100;
+  const total = Object.values(exposure).reduce((a, b) => a + b, 0), top = Object.entries(exposure).sort((a, b) => b[1] - a[1])[0];
+  if (puts.length >= 3 && top[1] / total >= 0.4) add('warn', `${top[0]} is ${fmtPct(top[1] / total, 0)} of your short-put assignment exposure (${fmt$(top[1])} of ${fmt$(total)}).`, 'positions', 'View');
+
+  if (unmatchedCloses.length) add('warn', `${n(unmatchedCloses.length, 'closing row')} with no opening trade. P&L leaves these out, so totals are incomplete.`, 'audit', 'Fix');
+  const review = corporateEvents.filter(e => !e.handled).length;
+  if (review) add('warn', `${n(review, 'corporate action')} not applied to your lots. Check affected positions.`, 'audit', 'Review');
+  const year = today.slice(0, 4), wash = detectWashSales(`${year}-01-01`, today);
+  if (wash.length) add('info', `${n(wash.length, 'possible wash sale')} in ${year}, on ${fmt$(Math.abs(wash.reduce((s, f) => s + f.lossAmount, 0)))} of losses.`, 'washsales', 'Review');
+
+  const last = storageMeta.lastBackupAt ? Math.floor((Date.now() - Date.parse(storageMeta.lastBackupAt)) / 86400000) : null;
+  if (!storageMeta.driveFileId && (last === null || last >= 30)) add('info', last === null ? 'No backup downloaded from this browser yet.' : `Last backup was ${last} days ago.`, 'import', 'Back up');
+  return out;
+}
+
+function renderDashAlerts(openPositions) {
+  const list = document.getElementById('dashAlerts'), alerts = dashboardAlerts(openPositions);
+  document.getElementById('dashAlertsMeta').textContent = alerts.length ? `${alerts.length} to review` : '';
+  const LEVEL = { high: 'Urgent', warn: 'Check', info: 'Note' };   // words, so colour is never the only cue
+  list.innerHTML = alerts.map(a => `<li class="alert-item"><span class="alert-tag ${a.level}">${LEVEL[a.level]}</span><span>${esc(a.text)}</span>
+    <button class="btn btn-sm" type="button" onclick="showView('${a.view}')">${a.action}</button></li>`).join('')
+    || `<li class="field-hint">${db.transactions.length ? 'Nothing needs attention.' : 'Import trades to get started.'}</li>`;
+}
+
+// ── Expiry ladder ───────────────────────────────────────
+function renderExpiryLadder(openPositions) {
+  const today = todayISO(), rows = expiryLadder(openPositions, today), shown = rows.slice(0, 8);
+  const whole = v => '$' + Math.round(v).toLocaleString('en-US'), max = Math.max(...rows.map(r => r.cash), 1);
+  const total = rows.reduce((s, r) => s + r.cash, 0), later = rows.slice(8);
+  document.getElementById('ladderMeta').textContent = rows.length ? `${whole(total)} needed if every short put is assigned` : '';
+  document.getElementById('expiryLadder').innerHTML = shown.map(r => {
+    const days = Math.round((Date.parse(r.expiry) - Date.parse(today)) / 86400000);
+    const date = new Date(r.expiry + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return `<li class="ladder-row${days <= 7 ? ' soon' : ''}">
+      <div class="ladder-when"><strong>${date}</strong><span>${days === 0 ? 'Today' : days === 1 ? '1 day' : days + ' days'}</span></div>
+      <div class="ladder-what"><div class="ladder-bar" style="width:${(r.cash / max * 100).toFixed(1)}%" aria-hidden="true">${r.contracts.filter(c => c.cash).map(c => `<i style="flex:${c.cash}"></i>`).join('')}</div>
+        <span>${r.contracts.map(c => esc(c.label) + (c.qty > 1 ? ` ×${c.qty}` : '')).join(', ')}</span></div>
+      <div class="ladder-cash">${r.cash ? `<strong>${whole(r.cash)}</strong>` : ''}${r.shares ? `<span>${r.shares.toLocaleString('en-US')} shares owed</span>` : ''}</div></li>`;
+  }).join('') + (later.length ? `<li class="field-hint">${later.length} later expiration${later.length === 1 ? '' : 's'}: ${whole(later.reduce((s, r) => s + r.cash, 0))}</li>` : '')
+    || '<li class="field-hint">No short options ahead. Open puts and calls appear here by expiration date.</li>';
+}
+
+// ── Drill-downs: open the detail page with the dashboard's own range ──
+function drillClosed(filter, symbol = '') {
+  document.getElementById('closedYearSelect').value = '';
+  document.getElementById('closedDateStart').value = dashboardDateStart || '';
+  document.getElementById('closedDateEnd').value = dashboardDateEnd || '';
+  document.getElementById('closedSearch').value = symbol;
+  applyClosedFilter();
+  filterClosed(filter, document.querySelector(`#view-closed .filter-btn[onclick*="'${filter}'"]`));
+  showView('closed');
+}
+function drillRealized(symbol = '') {
+  if (dashboardInstruments === 'options-only') return drillClosed('all', symbol);
+  document.getElementById('rptDateFrom').value = dashboardDateStart || '';   // Closed Trades lists options only; Reports has both
+  document.getElementById('rptDateTo').value = dashboardDateEnd || '';
+  document.getElementById('rptTicker').value = symbol;
+  showView('reports');
+}
+
 function renderDashboard() {
   const stats = computeStatsByDateRange(dashboardDateStart, dashboardDateEnd);
   const {
@@ -64,15 +164,19 @@ function renderDashboard() {
   const setColor = (id, color) => { const el = document.getElementById(id); if (el) el.style.color = color; };
 
   // ── GROUP 1: P&L Summary ──────────────────────────────
-  const instLabel = dashboardInstruments === 'all' ? 'Options + Stock + Dividends' : 'Closed options only';
+  const instLabel = dashboardInstruments === 'all' ? 'Options, stock, dividends and interest'
+    : 'Closed options only' + (stockPnl ? ` · stock/ETF ${fmtSigned(stockPnl)} not included` : '');
   const realizedEl = document.getElementById('kpi-realized');
   realizedEl.textContent = fmt$(realized);
-  realizedEl.className   = 'dash-kpi-value lg ' + (realized >= 0 ? 'pos g' : 'pos r');
+  realizedEl.className   = 'dash-kpi-value lg pos ' + pnlClass(realized);
   set('kpi-realized-sub', instLabel);
+  set('kpi-realized-cmp', realizedComparison(realized));
+  renderDashAlerts(openPositions);
+  renderExpiryLadder(openPositions);
 
   // P&L breakdown sub-row — show in all-instruments mode; hide in options-only
   const breakdownEl = document.getElementById('kpi-pnl-breakdown');
-  if (breakdownEl) breakdownEl.style.display = dashboardInstruments === 'all' ? 'flex' : 'none';
+  if (breakdownEl) breakdownEl.style.display = dashboardInstruments === 'all' ? '' : 'none';
   const optPnlEl = document.getElementById('kpi-opt-pnl');
   if (optPnlEl) { optPnlEl.textContent = fmt$(optionPnl); optPnlEl.style.color = optionPnl >= 0 ? 'var(--green)' : 'var(--red)'; }
   const stkPnlEl = document.getElementById('kpi-stk-pnl');
@@ -97,7 +201,7 @@ function renderDashboard() {
   const taxOptEl = document.getElementById('kpi-tax-options');
   if (taxOptionsBase > 0) {
     taxOptEl.textContent = fmt$(taxOptions);
-    taxOptEl.style.color = 'var(--red)';
+    taxOptEl.style.color = '';
   } else {
     taxOptEl.textContent = optionPnl <= 0 ? 'No gain' : '—';
     taxOptEl.style.color = 'var(--text2)';
@@ -112,7 +216,7 @@ function renderDashboard() {
   const taxStkEl = document.getElementById('kpi-tax-stock');
   if (stockPnl > 0) {
     taxStkEl.textContent = fmt$(taxStock);
-    taxStkEl.style.color = 'var(--red)';
+    taxStkEl.style.color = '';
   } else {
     taxStkEl.textContent = stockPnl <= 0 ? 'No gain' : '—';
     taxStkEl.style.color = 'var(--text2)';
@@ -124,7 +228,7 @@ function renderDashboard() {
   const taxDivEl = document.getElementById('kpi-tax-div');
   if (taxDivBase > 0) {
     taxDivEl.textContent = fmt$(taxDivTotal);
-    taxDivEl.style.color = 'var(--red)';
+    taxDivEl.style.color = '';
   } else {
     taxDivEl.textContent = (dividendTotal <= 0) ? 'No gain' : '—';
     taxDivEl.style.color = 'var(--text2)';
@@ -153,12 +257,12 @@ function renderDashboard() {
   // ── GROUP 2: Options Performance ──────────────────────
   const wrEl = document.getElementById('kpi-wr');
   wrEl.textContent = winRate !== null ? (winRate * 100).toFixed(1) + '%' : '—';
-  wrEl.style.color = winRate === null ? 'var(--text2)' : winRate >= 0.5 ? 'var(--green)' : 'var(--red)';
-  set('kpi-wr-sub', optionClosed.length > 0 ? `${optionClosed.filter(t=>(t.netPnl||0)>0).length}W · ${optionClosed.filter(t=>(t.netPnl||0)<0).length}L · ${optionClosed.length} trades` : 'No closed trades');
+  wrEl.style.color = winRate === null ? 'var(--text2)' : '';
+  set('kpi-wr-sub', optionClosed.length > 0 ? `${optionClosed.filter(t=>(t.netPnl||0)>0).length} won, ${optionClosed.filter(t=>(t.netPnl||0)<0).length} lost of ${optionClosed.length}` : 'No closed trades');
 
   const pfEl = document.getElementById('kpi-pf');
   pfEl.textContent = profitFactor !== null ? profitFactor.toFixed(2) : '—';
-  pfEl.style.color = profitFactor === null ? 'var(--text2)' : profitFactor >= 2 ? 'var(--green)' : profitFactor >= 1 ? 'var(--amber)' : 'var(--red)';
+  pfEl.style.color = profitFactor === null ? 'var(--text2)' : '';
 
   const avgWinEl = document.getElementById('kpi-avg-win');
   avgWinEl.textContent = avgWin ? fmt$(avgWin) : '—';
@@ -213,7 +317,7 @@ function renderDashboard() {
   // ── GROUP 4: Exposure & Risk ───────────────────────────
   const openEl = document.getElementById('kpi-open');
   openEl.textContent = openPositions.length;
-  openEl.style.color = openPositions.length > 0 ? 'var(--teal)' : 'var(--text2)';
+  openEl.style.color = openPositions.length > 0 ? '' : 'var(--text2)';
 
   const totalTradesEl = document.getElementById('kpi-total-trades');
   const totalTradesSubEl = document.getElementById('kpi-total-trades-sub');
@@ -233,42 +337,6 @@ function renderDashboard() {
   set('kpi-payoff-sub', 'Avg win ÷ avg loss');
   advSet('kpi-streak', adv.n ? `${adv.maxWinStreak}W / ${adv.maxLossStreak}L` : '—', adv.n ? 'var(--purple)' : 'var(--text2)');
   set('kpi-streak-sub', 'Longest win / loss run');
-
-  // ── Trade Breakdown ────────────────────────────────────
-  const allTxns = db.transactions.filter(t => {
-    if (dashboardDateStart || dashboardDateEnd) {
-      const d = t.date || t.rawDate || '';
-      if (dashboardDateStart && d < dashboardDateStart) return false;
-      if (dashboardDateEnd && d > dashboardDateEnd) return false;
-    }
-    return true;
-  });
-
-  const countByAction = {};
-  allTxns.forEach(t => {
-    const action = t.action || '';
-    countByAction[action] = (countByAction[action] || 0) + 1;
-  });
-
-  const setTradeCount = (id, subId, action, label) => {
-    const count = countByAction[action] || 0;
-    const el = document.getElementById(id);
-    const subEl = document.getElementById(subId);
-    if (el) {
-      el.textContent = count;
-      el.style.color = count > 0 ? 'var(--text0)' : 'var(--text2)';
-    }
-    if (subEl) subEl.textContent = label;
-  };
-
-  setTradeCount('kpi-sto', 'kpi-sto-sub', 'Sell to Open', 'Option contracts sold');
-  setTradeCount('kpi-btc', 'kpi-btc-sub', 'Buy to Close', 'Options bought back');
-  setTradeCount('kpi-bto', 'kpi-bto-sub', 'Buy to Open', 'Option contracts bought');
-  setTradeCount('kpi-stc', 'kpi-stc-sub', 'Sell to Close', 'Options sold to close');
-  setTradeCount('kpi-stock-buy', 'kpi-stock-buy-sub', 'Buy', 'Stock purchases');
-  setTradeCount('kpi-stock-sell', 'kpi-stock-sell-sub', 'Sell', 'Stock sales');
-  setTradeCount('kpi-assigned', 'kpi-assigned-sub', 'Assigned', 'Assignment closures');
-  setTradeCount('kpi-expired', 'kpi-expired-sub', 'Expired', 'Expirations');
 
   const expEl = document.getElementById('kpi-exposure');
   expEl.textContent = premiumAtRisk > 0 ? fmt$(premiumAtRisk) : '—';
@@ -299,11 +367,13 @@ function renderDashboard() {
   } else {
     tbody.innerHTML = recent.map(t => {
       const viaBadge = t.via === 'expired'
-        ? '<span class="badge badge-expired">EXPIRED</span>'
+        ? '<span class="badge badge-expired">Expired</span>'
         : t.via === 'assigned'
-        ? (t.basisDeferred ? '<span class="badge badge-assigned">ASSIGNED</span><br><span style="font-size:9px;color:var(--text2);">→ cost basis</span>' : '<span class="badge badge-assigned">ASSIGNED</span>')
+        ? (t.basisDeferred ? '<span class="badge badge-assigned">Assigned</span><br><span style="font-size:11px;color:var(--text2);">→ cost basis</span>' : '<span class="badge badge-assigned">Assigned</span>')
+        : t.via === 'exercised'
+        ? '<span class="badge badge-assigned">Called away</span>'
         : t.via === 'sold'
-        ? '<span class="badge badge-stock">SOLD</span>'
+        ? '<span class="badge badge-stock">Sold</span>'
         : statusBadge('closed');
       const closedForLabel = t.via === 'expired'
         ? '<span style="color:var(--text2)">$0.00</span>'
@@ -313,11 +383,11 @@ function renderDashboard() {
       return `<tr>
         <td>${t.closeDate || '—'}</td>
         <td><span style="font-family:var(--mono);font-weight:700">${esc(t.underlying || t.symbol.split(' ')[0])}</span>
-          ${t.instrument === 'option' ? `<br><span style="font-size:10px;color:var(--text2);font-family:var(--mono)">${t.optionType === 'put' ? 'PUT' : 'CALL'} $${t.strike} exp ${t.expiry}</span>` : ''}
+          ${t.instrument === 'option' ? `<br><span style="font-size:11px;color:var(--text2);font-family:var(--mono)">${t.optionType === 'put' ? 'PUT' : 'CALL'} $${t.strike} exp ${t.expiry}</span>` : ''}
         </td>
         <td>${instBadge(t.instrument, t.optionType)}</td>
         <td>${t.openDate || '—'}</td>
-        <td class="r"><span class="pos g">${fmt$(Math.abs(t.openCredit || 0))}</span></td>
+        <td class="r"><span class="pos ${pnlClass(t.openCredit)}">${fmt$(t.openCredit || 0)}</span></td>
         <td class="r">${closedForLabel}</td>
         <td>${viaBadge}</td>
         <td class="r"><span style="color:var(--red)">${t.fees > 0 ? '-' + fmt$(t.fees) : '—'}</span></td>
@@ -330,13 +400,14 @@ function renderDashboard() {
   const chartEmpty = document.getElementById('chartEmptyState');
   const chartContent = document.getElementById('chartContent');
   const chartsPanel = document.getElementById('chartsPanel');
-  if (optionClosed.length > 0) {
+  if (displayedTrades.length > 0) {
     if (chartEmpty) chartEmpty.style.display = 'none';
     if (chartContent) chartContent.style.display = '';
     if (chartsPanel && !chartsPanel.open) chartsPanel.open = true;
-    renderCharts(optionClosed);
+    renderCharts(displayedTrades);
   } else {
     if (chartEmpty) chartEmpty.style.display = '';
     if (chartContent) chartContent.style.display = 'none';
+    set('pnlChartSub', '');
   }
 }

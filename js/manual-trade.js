@@ -160,13 +160,13 @@ function saveManualTrade(ev) {
 
     // Journal entries — same shape importRecords() creates, plus the user's strategy / notes / link.
     const strategy = v.strategy === '__other' ? v.strategyCustom : v.strategy;
-    const openTxn = txns[0], closeTxn = txns[1] || null;
+    const openTxn = txns[0], closeTxn = txns[1] || null, now = new Date().toISOString();
     txns.forEach((t, i) => {
       const e = {
         id: 'journal_' + t.id, transactionId: t.id, date: t.date || t.rawDate, symbol: t.symbol, action: t.action,
         quantity: t.quantity, price: t.price, underlying: t.underlying, strike: t.strike, expiry: t.expiry, instrument: t.instrument,
         strategy: strategy || '', notes: '', screenshots: [], manual: true,
-        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        createdAt: prior?.journal[0]?.createdAt || now, updatedAt: now,   // keeping createdAt marks this as an edit when merging
       };
       if (!e.strategy && typeof inferStrategy === 'function') e.strategy = inferStrategy(e) || '';
       const carriesNotes = closeTxn ? i === 1 : i === 0;           // notes/link live on the closing leg, else the opening leg
@@ -183,7 +183,7 @@ function saveManualTrade(ev) {
     if (!b) { b = { id: MT_BATCH, fileName: 'Manual trades', importedAt: new Date().toISOString(), total: 0, added: 0, dupes: 0 }; db.importBatches.push(b); }
     if (!MT.editId) { b.total += txns.length; b.added += txns.length; }
 
-    saveDB(db);
+    saveDB(db, { replace: !!MT.editId });
     refreshAll();
     closeModal('manualTradeModal');
     toast(MT.editId ? 'Trade updated.' : `Trade added (${txns.length} ledger ${txns.length === 1 ? 'entry' : 'entries'}).`, 'ok');
@@ -236,7 +236,7 @@ function deleteManualTrade(mid) {
   if (!confirm(`Delete manual trade ${label}?\n\nThis removes its ledger entries and journal notes. A snapshot is saved first.`)) return;
   try { saveLocalBackup(); } catch (e) { /* best effort */ }
   mtRemoveGroup(mid);
-  saveDB(db); refreshAll();
+  saveDB(db, { replace: true }); refreshAll();
   toast('Manual trade deleted.', 'ok');
 }
 

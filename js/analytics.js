@@ -1,32 +1,6 @@
 // ════════════════════════════════════════════════════════
 // ANALYTICS
 // ════════════════════════════════════════════════════════
-function computeStats() {
-  const { openPositions, closedTrades } = buildPositions();
-  const washFlags = detectWashSales();
-
-  // Realized P&L is option-only (strike-based round-trips) to avoid
-  // distorting totals when stock cost basis is outside the loaded date range.
-  const optionClosed = closedTrades.filter(t => t.instrument === 'option');
-  const realized = optionClosed.reduce((s, t) => s + (t.netPnl || 0), 0);
-  const fees = db.transactions.reduce((s, t) => s + (t.fees || 0), 0);
-  // Premium collected: only from closed/expired/assigned option positions
-  // NOT from all STOs (many of which are still open)
-  const premiumCollected = closedTrades
-    .filter(t => t.instrument === 'option')
-    .reduce((s, t) => s + Math.max(0, t.openCredit || 0), 0);
-  const assigned = db.transactions.filter(t => t.action === 'Assigned').length;
-
-  const wins = optionClosed.filter(t => (t.netPnl || 0) > 0);
-  const losses_arr = optionClosed.filter(t => (t.netPnl || 0) < 0);
-  const winRate = optionClosed.length > 0 ? wins.length / optionClosed.length : null;
-  const avgWin = wins.length > 0 ? wins.reduce((s, t) => s + t.netPnl, 0) / wins.length : 0;
-  const avgLoss = losses_arr.length > 0 ? losses_arr.reduce((s, t) => s + t.netPnl, 0) / losses_arr.length : 0;
-
-  return { realized, fees, premiumCollected, assigned, winRate, avgWin, avgLoss, openPositions, closedTrades, optionClosed, washFlags };
-}
-
-
 // ════════════════════════════════════════════════════════
 // RENDER FUNCTIONS
 // ════════════════════════════════════════════════════════
@@ -44,20 +18,20 @@ function pnlClass(v) {
 
 function instBadge(inst, optType) {
   if (inst === 'option') {
-    return optType === 'call' ? '<span class="badge badge-call">CALL</span>' : '<span class="badge badge-put">PUT</span>';
+    return optType === 'call' ? '<span class="badge badge-call">Call</span>' : '<span class="badge badge-put">Put</span>';
   }
   if (inst === 'etf') return '<span class="badge badge-etf">ETF</span>';
-  return '<span class="badge badge-stock">STOCK</span>';
+  return '<span class="badge badge-stock">Stock</span>';
 }
 
 function statusBadge(s) {
   const map = { open: 'badge-open', closed: 'badge-closed', assigned: 'badge-assigned', expired: 'badge-expired' };
-  return `<span class="badge ${map[s] || 'badge-closed'}">${s.toUpperCase()}</span>`;
+  return `<span class="badge ${map[s] || 'badge-closed'}">${s[0].toUpperCase() + s.slice(1)}</span>`;
 }
 
 function dirBadge(d) {
   if (!d) return '';
-  return d === 'short' ? '<span class="badge badge-short">SHORT</span>' : '<span class="badge badge-long">LONG</span>';
+  return d === 'short' ? '<span class="badge badge-short">Short</span>' : '<span class="badge badge-long">Long</span>';
 }
 
 function isoWeekParts(dateObj) {
@@ -206,50 +180,12 @@ function computeStatsByDateRange(dateStart, dateEnd) {
     });
   }
   
-  // Filter open positions by date range (opened on or after dateStart)
-  let filteredOpenPositions = openPositions;
-  if (dateStart || dateEnd) {
-    filteredOpenPositions = openPositions.filter(pos => {
-      const openDate = pos.openDate || '';
-      if (dateStart && openDate < dateStart) return false;
-      if (dateEnd && openDate > dateEnd) return false;
-      return true;
-    });
-  }
-  
-  // Filter transactions for wash detection FIRST (before using it)
-  let txnsForWash = db.transactions;
-  if (dateStart || dateEnd) {
-    txnsForWash = db.transactions.filter(t => {
-      const tDate = t.date || '';
-      if (dateStart && tDate < dateStart) return false;
-      if (dateEnd && tDate > dateEnd) return false;
-      return true;
-    });
-  }
-  
-  const washFlags = detectWashSales(txnsForWash);
-  
+  const washFlags = detectWashSales(dateStart, dateEnd);
+
   // Calculate P&L based on instrument filter
-  let tradesDirty = filteredTrades;
-  if (dashboardInstruments === 'all') {
-    // Include all closed trades (options + stock/ETF)
-    // BUT: for stocks, only include those with valid openDate (matched trades)
-    // Skip stocks with undefined openDate (carry-in/unmatched positions)
-    tradesDirty = filteredTrades.filter(t => {
-      if (t.instrument === 'option') return true;  // All options OK
-      // For stocks: must have openDate (matched) AND both dates within range
-      if (t.instrument !== 'option') {
-        if (!t.openDate) return false;  // No open date = unmatched, exclude
-        if (dateStart && t.openDate < dateStart) return false;  // Buy before period
-      }
-      return true;
-    });
-  } else {
-    // Option only
-    tradesDirty = filteredTrades.filter(t => t.instrument === 'option');
-  }
-  
+  // Realized means realized: a sale counts in the period it closed, whenever the shares were bought.
+  const tradesDirty = dashboardInstruments === 'all' ? filteredTrades : filteredTrades.filter(t => t.instrument === 'option');
+
   const optionClosed = tradesDirty.filter(t => t.instrument === 'option');
   let realized = tradesDirty.reduce((s, t) => s + (t.netPnl || 0), 0);
   
@@ -274,14 +210,6 @@ function computeStatsByDateRange(dateStart, dateEnd) {
   // Count assignments from filtered transactions
   const assigned = filteredTxns.filter(t => t.action === 'Assigned').length;
   
-  // In "all" mode, include dividends in realized P&L
-  if (dashboardInstruments === 'all') {
-    const dividends = filteredTxns
-      .filter(t => t.action === 'Cash Dividend')
-      .reduce((s, t) => s + (t.amount || 0), 0);
-    realized += dividends;
-  }
-
   const wins = optionClosed.filter(t => (t.netPnl || 0) > 0);
   const losses_arr = optionClosed.filter(t => (t.netPnl || 0) < 0);
   const winRate = optionClosed.length > 0 ? wins.length / optionClosed.length : null;
@@ -291,19 +219,20 @@ function computeStatsByDateRange(dateStart, dateEnd) {
   // ── Extended stats ────────────────────────────────────
   // P&L breakdown
   const optionPnl = optionClosed.reduce((s, t) => s + (t.netPnl || 0), 0);
-  const stockPnl  = tradesDirty.filter(t => t.instrument !== 'option').reduce((s, t) => s + (t.netPnl || 0), 0);
+  const stockPnl  = filteredTrades.filter(t => t.instrument !== 'option').reduce((s, t) => s + (t.netPnl || 0), 0);
   const dividendTotal = filteredTxns
-    .filter(t => ['Cash Dividend','Pr Yr Cash Div','Pr Yr Non-Qual Div'].includes(t.action))
+    .filter(t => DIVIDEND_ACTIONS.has(t.action))
     .reduce((s, t) => s + (t.amount || 0), 0);
   const interestTotal = filteredTxns
-    .filter(t => t.action === 'Credit Interest')
+    .filter(t => INTEREST_ACTIONS.has(t.action))
     .reduce((s, t) => s + (t.amount || 0), 0);
-  const dividendCount = filteredTxns.filter(t => ['Cash Dividend','Pr Yr Cash Div','Pr Yr Non-Qual Div','Credit Interest'].includes(t.action)).length;
+  const dividendCount = filteredTxns.filter(t => DIVIDEND_ACTIONS.has(t.action) || INTEREST_ACTIONS.has(t.action)).length;
+  if (dashboardInstruments === 'all') realized += dividendTotal + interestTotal;   // so the headline equals its breakdown
 
   // Option close-type breakdown
   const expiredTrades  = optionClosed.filter(t => t.via === 'expired');
   const btcTrades      = optionClosed.filter(t => t.via === 'closed');
-  const assignedTrades = optionClosed.filter(t => t.via === 'assigned');
+  const assignedTrades = optionClosed.filter(t => t.via === 'assigned' || t.via === 'exercised');
   const expiredPnl     = expiredTrades.reduce((s, t) => s + (t.netPnl || 0), 0);
   const btcPnl         = btcTrades.reduce((s, t) => s + (t.netPnl || 0), 0);
 
@@ -331,7 +260,7 @@ function computeStatsByDateRange(dateStart, dateEnd) {
   const worstTrade = optionClosed.length > 0 ? optionClosed.reduce((worst, t) => (t.netPnl || 0) < (worst.netPnl || 0) ? t : worst) : null;
 
   // Max premium at risk (open put positions: strike × qty × 100)
-  const openPuts = filteredOpenPositions.filter(p => p.optionType === 'put');
+  const openPuts = openPositions.filter(p => p.optionType === 'put' && p.direction === 'short');
   const premiumAtRisk = openPuts.reduce((s, p) => s + ((p.strike || 0) * (p.qty || 1) * 100), 0);
 
   // ── Tax estimates ─────────────────────────────────────
@@ -353,8 +282,13 @@ function computeStatsByDateRange(dateStart, dateEnd) {
                    + (sec1256Pnl  > 0 ? sec1256Pnl  * SEC1256_RATE : 0);
   const taxOptionsBase = (equityOptPnl > 0 ? equityOptPnl : 0) + (sec1256Pnl > 0 ? sec1256Pnl : 0);
 
-  // Estimated tax on stock/ETF: short-term (assignments typically held < 1yr)
-  const taxStock = stockPnl > 0 ? stockPnl * STCG_RATE : 0;
+  // Stock/ETF: by each sale's own holding period. A loss in one bucket offsets the other.
+  const stockLong = filteredTrades.filter(t => t.instrument !== 'option' && t.term === 'LT').reduce((s, t) => s + (t.netPnl || 0), 0);
+  const stockShort = stockPnl - stockLong;
+  const taxStock = stockPnl <= 0 ? 0
+    : stockLong <= 0 ? stockPnl * STCG_RATE
+    : stockShort <= 0 ? stockPnl * LTCG_RATE
+    : stockShort * STCG_RATE + stockLong * LTCG_RATE;
 
   // Effective blended rate on options (for display)
   const effectiveOptRate = taxOptionsBase > 0 ? taxOptions / taxOptionsBase : STCG_RATE;
@@ -372,11 +306,9 @@ function computeStatsByDateRange(dateStart, dateEnd) {
   ]);
   let qualDivs = 0, nonQualDivs = 0;
   for (const t of filteredTxns) {
-    if (t.action === 'Pr Yr Non-Qual Div' || t.action === 'Pr Yr Cash Div') {
-      nonQualDivs += (t.amount || 0);
-      continue;
-    }
-    if (t.action !== 'Cash Dividend') continue;
+    if (NONQUAL_DIV_ACTIONS.has(t.action)) { nonQualDivs += (t.amount || 0); continue; }
+    if (QUALIFIED_DIV_ACTIONS.has(t.action)) { qualDivs += (t.amount || 0); continue; }
+    if (!DIVIDEND_ACTIONS.has(t.action)) continue;
     const sym = (t.symbol || '').toUpperCase();
     const amt = t.amount || 0;
     const qualifies = !NONQUAL_ETFS.has(sym) && t.date && isDividendHoldingPeriodMet(sym, t.date, db.transactions);
@@ -391,7 +323,7 @@ function computeStatsByDateRange(dateStart, dateEnd) {
 
   return {
     realized, fees, premiumCollected, assigned, winRate, avgWin, avgLoss,
-    openPositions: filteredOpenPositions, closedTrades: filteredTrades, optionClosed, washFlags,
+    openPositions, closedTrades: filteredTrades, optionClosed, washFlags,
     // Extended
     optionPnl, stockPnl, dividendTotal, interestTotal, dividendCount,
     expiredTrades, btcTrades, assignedTrades, expiredPnl, btcPnl,

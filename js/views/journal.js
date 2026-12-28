@@ -218,7 +218,7 @@ function _renderJournalEntries() {
     return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;cursor:pointer;transition:all 0.2s;" onclick="openJournalEntry(${jsq(entry.id)})" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div style="font-family:var(--mono);font-weight:700;font-size:14px;color:var(--accent);">${esc(symbol)}</div>
-        ${entry.strategy ? `<div style="background:var(--accent-dim);color:var(--accent);padding:3px 8px;border-radius:3px;font-size:10px;font-weight:700;">${esc(entry.strategy)}</div>` : ''}
+        ${entry.strategy ? `<div style="background:var(--accent-dim);color:var(--accent);padding:3px 8px;border-radius:3px;font-size:11px;font-weight:700;">${esc(entry.strategy)}</div>` : ''}
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--text1);margin-bottom:12px;">
         <div><span style="color:var(--text2);">Date:</span> ${date}</div>
@@ -309,8 +309,8 @@ function renderJournalTrades() {
           <div style="font-size:11px;color:var(--text2);margin-top:2px;">${optDetail}</div>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-          ${strategy ? `<span style="background:var(--accent-dim);color:var(--accent);padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;">${esc(strategy)}</span>` : ''}
-          <span style="background:${viaBg};color:${viaColor};padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;">${viaLabel}</span>
+          ${strategy ? `<span style="background:var(--accent-dim);color:var(--accent);padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700;">${esc(strategy)}</span>` : ''}
+          <span style="background:${viaBg};color:${viaColor};padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700;">${viaLabel}</span>
         </div>
       </div>
 
@@ -318,7 +318,7 @@ function renderJournalTrades() {
         <span>${trade.openDate || '—'}</span>
         <span style="color:var(--text2);">→</span>
         <span>${trade.closeDate || '—'}</span>
-        ${days !== null ? `<span style="background:var(--bg3);border:1px solid var(--border);padding:1px 6px;border-radius:3px;font-family:var(--mono);font-size:10px;color:var(--text2);">${days}d</span>` : ''}
+        ${days !== null ? `<span style="background:var(--bg3);border:1px solid var(--border);padding:1px 6px;border-radius:3px;font-family:var(--mono);font-size:11px;color:var(--text2);">${days}d</span>` : ''}
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:12px;color:var(--text1);margin-bottom:10px;">
@@ -396,17 +396,17 @@ function openTradeEntry(idx) {
   document.getElementById('tradeModalSubtitle').textContent = optDetail;
   document.getElementById('tradeModalPnl').innerHTML =
     `<span style="color:${pnlColor};font-family:var(--mono);font-size:18px;font-weight:700;">${pnlSign}$${Math.abs(pnl).toFixed(2)}</span>` +
-    (trade.basisDeferred ? `<div style="font-size:10px;color:var(--text2);text-align:right;margin-top:2px;">premium $${(trade.openCredit||0).toFixed(2)} → stock cost basis</div>` : '');
+    (trade.basisDeferred ? `<div style="font-size:11px;color:var(--text2);text-align:right;margin-top:2px;">premium $${(trade.openCredit||0).toFixed(2)} → stock cost basis</div>` : '');
 
   document.getElementById('tradeTimeline').innerHTML = `
-    <div style="font-size:10px;color:var(--text2);text-transform:uppercase;font-weight:700;letter-spacing:0.1em;margin-bottom:14px;">Trade Timeline</div>
+    <div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:14px;">Trade Timeline</div>
     <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:6px;">
       <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:3px;">
         <div style="width:10px;height:10px;border-radius:50%;background:var(--accent);"></div>
         ${days !== null ? `<div style="width:2px;flex:1;min-height:28px;background:var(--border);margin:4px 0;"></div>` : ''}
       </div>
       <div style="flex:1;">
-        <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;">Open · ${trade.openDate || '—'}</div>
+        <div style="font-size:11px;color:var(--text2);">Open · ${trade.openDate || '—'}</div>
         <div style="font-size:13px;color:var(--text0);font-weight:600;margin-top:1px;">${openActLabel} <span style="font-family:var(--mono);">@ $${(trade.openPrice||0).toFixed(2)}</span></div>
       </div>
     </div>
@@ -417,7 +417,7 @@ function openTradeEntry(idx) {
     <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:16px;">
       <div style="width:10px;height:10px;border-radius:50%;background:${pnl >= 0 ? 'var(--green)' : 'var(--red)'};flex-shrink:0;margin-top:3px;"></div>
       <div style="flex:1;">
-        <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;">Close · ${trade.closeDate || '—'}</div>
+        <div style="font-size:11px;color:var(--text2);">Close · ${trade.closeDate || '—'}</div>
         <div style="font-size:13px;color:var(--text0);font-weight:600;margin-top:1px;">${trade.closeAction || viaLabel} <span style="font-family:var(--mono);">@ $${(trade.closePrice||0).toFixed(2)}</span></div>
       </div>
     </div>
@@ -427,7 +427,7 @@ function openTradeEntry(idx) {
       <div><span style="color:var(--text2);">Fees:</span> <span style="font-family:var(--mono);">$${(trade.fees||0).toFixed(2)}</span></div>
       <div><span style="color:var(--text2);">Net P&amp;L:</span> <span style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${pnlSign}$${pnl.toFixed(2)}</span></div>
     </div>
-    ${strategy ? `<div style="margin-top:10px;"><span style="background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;">${esc(strategy)}</span></div>` : ''}
+    ${strategy ? `<div style="margin-top:10px;"><span style="background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:3px;font-size:11px;font-weight:700;">${esc(strategy)}</span></div>` : ''}
   `;
 
   // Strategy selector
@@ -1109,27 +1109,27 @@ function renderJournalReport() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;padding:20px;">
       <div style="text-align:center;">
         <div style="font-size:24px;color:var(--accent);font-weight:700;">${filtered.length}</div>
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-top:4px;">Total Trades</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Total Trades</div>
       </div>
       <div style="text-align:center;">
         <div style="font-size:24px;color:var(--green);font-weight:700;">${withStrategy}</div>
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-top:4px;">With Strategy</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">With Strategy</div>
       </div>
       <div style="text-align:center;">
         <div style="font-size:24px;color:var(--accent);font-weight:700;">${totalNotes}</div>
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-top:4px;">With Notes</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">With Notes</div>
       </div>
       <div style="text-align:center;">
         <div style="font-size:24px;color:var(--accent);font-weight:700;">${withScreenshots}</div>
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-top:4px;">With Evidence</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">With Evidence</div>
       </div>
       <div style="text-align:center;">
         <div style="font-size:24px;color:var(--amber);font-weight:700;">${Object.keys(byStrategy).length}</div>
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-top:4px;">Strategies Used</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Strategies Used</div>
       </div>
       <div style="text-align:center;">
         <div style="font-size:24px;color:var(--accent);font-weight:700;">${Object.keys(byTicker).length}</div>
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;margin-top:4px;">Tickers</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Tickers</div>
       </div>
     </div>
   </div>`;
@@ -1139,7 +1139,7 @@ function renderJournalReport() {
     <div class="card-header"><span class="card-title">Trades by Strategy</span></div>
     <div class="tbl-wrap"><table style="width:100%;">
       <thead><tr style="background:var(--bg2);">
-        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;">Strategy</th>
+        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Strategy</th>
         <th style="padding:12px;text-align:right;">Count</th>
         <th style="padding:12px;text-align:right;">With Notes %</th>
         <th style="padding:12px;text-align:right;">With Evidence %</th>
@@ -1165,7 +1165,7 @@ function renderJournalReport() {
     <div class="card-header"><span class="card-title">Trades by Ticker</span></div>
     <div class="tbl-wrap"><table style="width:100%;">
       <thead><tr style="background:var(--bg2);">
-        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;">Ticker</th>
+        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Ticker</th>
         <th style="padding:12px;text-align:right;">Count</th>
         <th style="padding:12px;text-align:right;">Documented %</th>
       </tr></thead>
@@ -1188,7 +1188,7 @@ function renderJournalReport() {
     <div class="card-header"><span class="card-title">Trades by Action Type</span></div>
     <div class="tbl-wrap"><table style="width:100%;">
       <thead><tr style="background:var(--bg2);">
-        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;">Action</th>
+        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Action</th>
         <th style="padding:12px;text-align:right;">Count</th>
         <th style="padding:12px;text-align:right;">% of Total</th>
       </tr></thead>
@@ -1210,12 +1210,12 @@ function renderJournalReport() {
     <div class="card-header"><span class="card-title">Recent Trade Documentation Timeline</span></div>
     <div class="tbl-wrap"><table style="width:100%;font-size:12px;">
       <thead><tr style="background:var(--bg2);">
-        <th style="padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;width:80px;">Date</th>
-        <th style="padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;">Ticker</th>
-        <th style="padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;">Strategy</th>
-        <th style="padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;">Action</th>
-        <th style="padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;">Notes</th>
-        <th style="padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;">Evidence</th>
+        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);width:80px;">Date</th>
+        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Ticker</th>
+        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Strategy</th>
+        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Action</th>
+        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Notes</th>
+        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Evidence</th>
       </tr></thead>
       <tbody>`;
 

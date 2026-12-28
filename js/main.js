@@ -2,61 +2,62 @@
 // VIEW ROUTING
 // ════════════════════════════════════════════════════════
 
+const VIEW_RENDER = {
+  dashboard: () => { renderDashboard(); renderDashCoach(); },
+  performance: () => renderPerformance(),
+  analytics: () => renderAnalytics(),
+  insights: () => renderInsights(),
+  positions: () => renderPositions(),
+  closed: () => renderClosedPositions(),
+  trades: () => renderTradeTable(),
+  journal: () => renderJournal(),
+  'journal-report': () => renderJournalReport(),
+  reports: () => renderReports(),
+  washsales: () => renderWashSales(),
+  import: () => { renderImportHistory(); renderManualTradeList(); },
+  audit: () => { populateAuditBatches(); renderAudit(); },
+};
+let currentView = 'dashboard';
+
 function showView(id) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById('view-' + id).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (!VIEW_RENDER[id]) return;
+  currentView = id;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + id));
   // exact match: 'journal' must not also light up 'journal-report'
-  document.querySelectorAll('.nav-btn').forEach(b => { if ((b.getAttribute('onclick') || '').includes(`showView('${id}')`)) b.classList.add('active'); });
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const on = (b.getAttribute('onclick') || '').includes(`showView('${id}')`);
+    b.classList.toggle('active', on);
+    on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  });
   document.getElementById('moreSheet')?.classList.remove('open');
-  // a11y: tell assistive tech which nav item is current
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.contains('active') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.body.dataset.view = id;
+  const title = document.querySelector(`.sidebar .nav-btn[onclick="showView('${id}')"]`)?.dataset.label || id;
+  document.getElementById('pageTitle').textContent = title;
+  document.title = `${title} · TGCapital`;
+  if (location.hash.slice(1) !== id) history.pushState(null, '', '#' + id);   // Back, reload and bookmarks keep the page
   window.scrollTo(0, 0);
-  if (id === 'performance') renderPerformance();
-  else if (id === 'positions') renderPositions();
-  else if (id === 'closed') renderClosedPositions();
-  else if (id === 'trades') renderTradeTable();
-  else if (id === 'journal') renderJournal();
-  else if (id === 'journal-report') renderJournalReport();
-  else if (id === 'washsales') renderWashSales();
-  else if (id === 'import') renderImportHistory();
-  else if (id === 'audit') { populateAuditBatches(); renderAudit(); }
-  else if (id === 'dashboard') { renderDashboard(); renderDashCoach(); }
-  else if (id === 'analytics') renderAnalytics();
-  else if (id === 'insights') renderInsights();
-  else if (id === 'reports') renderReports();
+  VIEW_RENDER[id]();
 }
+window.addEventListener('popstate', () => window.showView(location.hash.slice(1) || 'dashboard'));
 
 function toggleMoreMenu(force) {
   const s = document.getElementById('moreSheet');
   s.classList.toggle('open', force === undefined ? !s.classList.contains('open') : force);
 }
 
+/** Call after any change to db. Hidden views are skipped: showView() renders them when opened. */
 function refreshAll() {
-  if (typeof invalidateTradeCaches === 'function') invalidateTradeCaches();
+  invalidateTradeCaches();
   populateYearSelects();
-  renderDashboard();
-  renderPerformance();
-  renderClosedPositions();
-  renderPositions();
-  renderTradeTable();
-  renderJournal();
-  renderWashSales();
-  renderImportHistory();
-  if (typeof renderManualTradeList === 'function') renderManualTradeList();
-  if (typeof renderInsights === 'function' && document.getElementById('view-insights')?.classList.contains('active')) renderInsights();
-  if (typeof renderDashCoach === 'function') renderDashCoach();
-  populateAuditBatches();
-  renderAudit();
-  // Only re-render visible report tabs
-  if (document.getElementById('view-journal-report')?.classList.contains('active')) renderJournalReport();
-  if (document.getElementById('view-reports')?.classList.contains('active')) renderReports();
-  if (document.getElementById('view-analytics')?.classList.contains('active')) renderAnalytics();
+  renderDashboard();               // also feeds the top bar shown on every page
+  if (currentView === 'dashboard') renderDashCoach();
+  else VIEW_RENDER[currentView]();
 }
-
 
 // Initial render
 refreshAll();
+showView(VIEW_RENDER[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBackupModal(); });
 updateDriveAutoToggleUI();
 updateLocalDiskModeUI();
 setTimeout(() => {

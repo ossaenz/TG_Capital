@@ -26,9 +26,11 @@ class COOPHandler(http.server.SimpleHTTPRequestHandler):
 
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
+# Loopback only: this serves the whole repo folder, including local/.env and local/data.
 handler = functools.partial(COOPHandler, directory=".")
 
-with http.server.HTTPServer(("", port), handler) as httpd:
+# Threaded: the page asks for ~30 files at once; one thread can refuse some and leave a broken page.
+with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
     print(f"Serving at http://localhost:{port}  (Ctrl-C to stop)")
     try:
         httpd.serve_forever()

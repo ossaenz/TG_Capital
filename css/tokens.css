@@ -1,16 +1,14 @@
 /* ════════════════════════════════════════════════════════
    TGCapital — Design Tokens
-   Professional financial-terminal palette (flat, disciplined).
-   New semantic tokens (--c-*) drive the redesigned components.
-   Legacy tokens (--bg0, --green, …) are kept as aliases so that
-   all existing JavaScript-generated markup and inline styles keep
-   working without modification.
+   Navy and brass, from the TG Capital mark. Green and red mean profit
+   and loss; brass (amber) means money committed or something to check.
+   Legacy names (--bg0, --green, …) alias these for JS-generated markup.
    ════════════════════════════════════════════════════════ */
 
 /* ── Typography, spacing & geometry (theme-independent) ── */
 :root {
-  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-ui: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-ui);   /* figures use the UI face with tabular numerals */
   --sans: var(--font-ui);
   --mono: var(--font-mono);
 
@@ -19,11 +17,11 @@
   --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
 
   /* Type scale */
-  --fs-2xs: 10px; --fs-xs: 11px; --fs-sm: 12px; --fs-md: 14px;
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px;
   --fs-lg: 16px;  --fs-xl: 20px; --fs-2xl: 26px;
 
   /* Radii */
-  --r: 6px; --r-sm: 4px; --r-lg: 10px;
+  --r: 5px; --r-sm: 4px; --r-lg: 6px;
 
   /* Motion — short and subtle; disabled under prefers-reduced-motion */
   --dur-fast: 120ms; --dur: 180ms;
@@ -31,9 +29,9 @@
 
   --shadow-pop: 0 10px 30px rgba(0,0,0,.35);
 
-  --sidebar-w: 220px;
-  --sidebar-w-collapsed: 48px;
-  --topbar-h: 52px;
+  --sidebar-w: 212px;
+  --sidebar-w-collapsed: 56px;
+  --topbar-h: 60px;
   --tap: 44px;               /* minimum touch target on phones */
 }
 
@@ -41,59 +39,64 @@
    All text/background pairs below are ≥ 4.5:1 (WCAG AA) — verified. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --c-page: #050608;
-  --c-surface: #0b0d12;
-  --c-raised: #12151c;
-  --c-overlay: #1a1e28;
-  --c-border: rgba(255,255,255,0.09);
-  --c-border-hi: rgba(255,255,255,0.16);
-  --c-text-0: #f1f5f9;
-  --c-text-1: #aab6c8;
-  --c-text-2: #8b98ad;
-  --c-accent: #818cf8;
-  --c-accent-dim: rgba(129,140,248,0.16);
-  --c-green: #34d399;
-  --c-green-dim: rgba(52,211,153,0.13);
-  --c-red: #f87171;
-  --c-red-dim: rgba(248,113,113,0.14);
-  --c-amber: #fbbf24;
-  --c-amber-dim: rgba(251,191,36,0.14);
-  --c-purple: #a78bfa;
-  --c-purple-dim: rgba(167,139,250,0.14);
-  --c-teal: #22d3ee;
-  --c-teal-dim: rgba(34,211,238,0.13);
-  --c-grid: rgba(255,255,255,0.07);   /* chart gridlines */
-  --c-on-accent: #0a0a1f;             /* text on solid accent fills */
+  --c-page: #0b1524;
+  --c-surface: #111e33;
+  --c-raised: #182842;
+  --c-overlay: #22344f;
+  --c-border: rgba(190,210,240,0.13);
+  --c-border-hi: rgba(190,210,240,0.26);
+  --c-text-0: #eaf0f8;
+  --c-text-1: #b7c4d6;
+  --c-text-2: #98a8be;
+  --c-accent: #8db8f2;
+  --c-accent-dim: rgba(141,184,242,0.15);
+  --c-green: #52c890;
+  --c-green-dim: rgba(82,200,144,0.14);
+  --c-red: #ff8d83;
+  --c-red-dim: rgba(255,141,131,0.14);
+  --c-amber: #e0b565;
+  --c-amber-dim: rgba(224,181,101,0.15);
+  --c-brass: #c9973f;
+  --c-purple: #b7c4d6;
+  --c-purple-dim: rgba(183,196,214,0.13);
+  --c-teal: #8db8f2;
+  --c-teal-dim: rgba(141,184,242,0.15);
+  --c-grid: rgba(190,210,240,0.10);
+  --c-on-accent: #0b1524;
+  --c-nav: #070e1a;
+  --shadow-pop: 0 16px 48px rgba(0,0,0,.5);
 }
 
-/* ── Light theme (default) — main colour: deep teal #0B7285 ── */
+/* ── Light theme (default) ── */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --c-page: #f4f6f9;
+  --c-page: #e9edf3;
   --c-surface: #ffffff;
-  --c-raised: #eef1f5;
-  --c-overlay: #dfe4ec;
-  --c-border: rgba(15,23,42,0.10);
-  --c-border-hi: rgba(15,23,42,0.18);
-  --c-text-0: #0f172a;
-  --c-text-1: #475569;
-  --c-text-2: #5b6779;
-  --c-accent: #0B7285;
-  --c-accent-dim: rgba(11,114,133,0.10);
-  --c-green: #14703a;
-  --c-green-dim: rgba(20,112,58,0.10);
-  --c-red: #b91c1c;
-  --c-red-dim: rgba(185,28,28,0.09);
-  --c-amber: #9a4a07;
-  --c-amber-dim: rgba(154,74,7,0.10);
-  --c-purple: #6d28d9;
-  --c-purple-dim: rgba(109,40,217,0.09);
-  --c-teal: #0e7490;
-  --c-teal-dim: rgba(14,116,144,0.10);
-  --c-grid: rgba(15,23,42,0.08);
+  --c-raised: #f2f5f9;
+  --c-overlay: #dde4ed;
+  --c-border: rgba(18,35,63,0.13);
+  --c-border-hi: rgba(18,35,63,0.28);
+  --c-text-0: #12233f;
+  --c-text-1: #43536b;
+  --c-text-2: #56657c;
+  --c-accent: #1d4e89;
+  --c-accent-dim: rgba(29,78,137,0.10);
+  --c-green: #12693a;
+  --c-green-dim: rgba(18,105,58,0.10);
+  --c-red: #b3261e;
+  --c-red-dim: rgba(179,38,30,0.09);
+  --c-amber: #7a5614;
+  --c-amber-dim: rgba(184,134,47,0.16);
+  --c-brass: #b8862f;
+  --c-purple: #43536b;
+  --c-purple-dim: rgba(67,83,107,0.12);
+  --c-teal: #1d4e89;
+  --c-teal-dim: rgba(29,78,137,0.10);
+  --c-grid: rgba(18,35,63,0.09);
   --c-on-accent: #ffffff;
-  --shadow-pop: 0 10px 30px rgba(15,23,42,.18);
+  --c-nav: #12233f;
+  --shadow-pop: 0 14px 40px rgba(18,35,63,.22);
 }
 
 /* ── Legacy aliases ──────────────────────────────────────
@@ -139,8 +142,8 @@ body {
   transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 
-/* Numbers, tickers, dates, money — always monospace, tabular */
-.mono, .kpi-value, .tstat-val, .pos { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* Figures line up in columns everywhere */
+body { font-variant-numeric: tabular-nums; }
 
 /* Screen-reader-only text */
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }

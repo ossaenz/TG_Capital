@@ -174,20 +174,22 @@ function processFile(file) {
 }
 
 function clearAllData() {
-  if (!confirm('Clear ALL data?\n\nA snapshot is saved in this browser first (Backup History), but download a backup if you are unsure.')) return;
+  if (!confirm('Clear ALL data from this session?\n\nA snapshot is saved in this browser first (Version History). The linked file and the Google Drive copy are unlinked, not erased.')) return;
   try { saveLocalBackup(); } catch (e) { /* best effort */ }
   db = createEmptyDB();
   fileHandle = null;
+  Object.assign(storageMeta, { driveFileId: null, driveFileName: null, preferredBackend: null });   // else the empty ledger would sync over Drive
+  saveStorageMeta();
   saveDB(db);
   refreshAll();
   document.getElementById('importLog').innerHTML = '';
-  addLog('All data cleared. File link released — use 💾 Save to write a new file.', 'warn');
+  addLog('All data cleared. File and Drive links released; their copies are untouched.', 'warn');
   setFsStatus('No file linked', 'var(--text2)');
 }
 
 function debugExportDB() {
   console.clear();
-  console.log('%c=== DATABASE EXPORT ===', 'color: #ff6b6b; font-weight: bold; font-size: 16px');
+  console.log('%c=== DATABASE EXPORT ===', 'color: var(--red); font-weight: bold; font-size: 16px');
   console.log('Total transactions:', db.transactions.length);
   console.log('Full DB:', JSON.parse(JSON.stringify(db)));
   const stocks = db.transactions.filter(t => !t.symbol || (t.symbol && !t.symbol.includes('C') && !t.symbol.includes('P')));

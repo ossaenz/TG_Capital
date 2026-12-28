@@ -21,7 +21,7 @@ brokerage (Schwab) transactions and adds an Ollama-backed AI chat layer on top o
   `docker compose up` (see `local/docker-compose.yml` / `local/Dockerfile`). It serves the new dashboard at `/`
   and a cloned copy of the main webapp at `/app` (built by copying `index.html`, `js/`, `css/` into the
   container — see Dockerfile). Requires `better-sqlite3` (native module, needs python3/make/g++ to build).
-- No test suite and no lint config exist in this repo.
+- Tests: `node tests/regression.test.js` (P&L math, FIFO lots, expiry ladder, dedupe, Drive merge). No lint config.
 
 ## Config and secrets
 
@@ -43,7 +43,7 @@ API for the main app; persistence is local-file (File System Access API) or Goog
 
 Script load order in `index.html` matters because everything is global (no modules, no imports):
 `storage.js` → `parsing.js` → `engine.js` → `analytics.js` → `charts.js` → per-view scripts
-(`js/views/*.js`) → `global-filter.js` → `main.js`. `main.js` is the router: `showView(id)` swaps the active
+(`js/views/*.js`) → `main.js`. `main.js` is the router: `showView(id)` swaps the active
 `.view` and calls that view's `render*()` function; `refreshAll()` re-renders everything and is the thing to
 call after any mutation to `db`.
 
@@ -52,10 +52,13 @@ call after any mutation to `db`.
   the same date via `ACTION_ORDER`), tracks open option/stock lots per symbol, and produces closed trades with
   fee attribution. Almost every view derives its numbers from this function's output, not from raw
   transactions directly.
+  Stock lots are strict FIFO. TD Ameritrade "Journaled Shares ... REMOVAL OF OPTION" rows are read as real expirations
+  or assignments, and a contract renamed by a split (TSLY1, VTNRQ) closes the original lot.
+- `css/polish.css` loads last and defines the look; colours live only in `css/tokens.css`. Green/red mean P&L, brass means
+  committed cash. The one font is Archivo (`vendor/fonts/`).
 - `js/analytics.js` — P&L/performance aggregation on top of `buildPositions()` output.
 - `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, wash sales, advanced wash sales,
   reports, audit, import). Each exposes a `render<View>()` called from `main.js`.
-- `js/global-filter.js` — the shared year/account filter that most views respect.
 
 ## Architecture — local companion (`local/`)
 

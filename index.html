@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="logos/favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="logos/apple-touch-icon.png">
 <link rel="manifest" href="logos/site.webmanifest">
-<link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/layout.css">
@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
+<svg style="display:none" aria-hidden="true"><symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></symbol><symbol id="i-performance" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></symbol><symbol id="i-analytics" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol><symbol id="i-insights" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.100A6 6 0 0 0 12 3z"/></symbol><symbol id="i-positions" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol><symbol id="i-closed" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></symbol><symbol id="i-trades" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-journal" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-journal-report" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h5"/></symbol><symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol><symbol id="i-washsales" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol><symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol><symbol id="i-audit" viewBox="0 0 24 24"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol></svg>
 <div class="app">
 
 <!-- ═══════════ SIDEBAR ═══════════ -->
@@ -27,34 +28,29 @@
     <div class="sidebar-logo"><img class="sidebar-logo-img" src="logos/favicon-96x96.png" alt="">TGCapital<span>.io</span></div>
     <span class="sidebar-tagline">Options Trading Journal</span>
   </div>
-  <nav class="sidebar-nav">
+  <nav class="sidebar-nav" aria-label="Main">
     <div class="sidebar-section">Overview</div>
-    <button class="nav-btn active" data-label="Dashboard" onclick="showView('dashboard')"><span class="nav-ico">▦</span><span class="nav-label">Dashboard</span></button>
-    <button class="nav-btn" data-label="Performance" onclick="showView('performance')"><span class="nav-ico">▲</span><span class="nav-label">Performance</span></button>
-    <button class="nav-btn" data-label="Analytics" onclick="showView('analytics')"><span class="nav-ico">◈</span><span class="nav-label">Analytics</span></button>
-    <button class="nav-btn" data-label="Insights" onclick="showView('insights')"><span class="nav-ico">✦</span><span class="nav-label">Insights</span></button>
-
-    <div class="sidebar-section">Positions</div>
-    <button class="nav-btn" data-label="Open Positions" onclick="showView('positions')"><span class="nav-ico">◫</span><span class="nav-label">Open Positions</span></button>
-    <button class="nav-btn" data-label="Closed Trades" onclick="showView('closed')"><span class="nav-ico">▤</span><span class="nav-label">Closed Trades</span></button>
-    <button class="nav-btn" data-label="Trade Log" onclick="showView('trades')"><span class="nav-ico">≣</span><span class="nav-label">Trade Log</span></button>
-
-    <div class="sidebar-section">Analysis</div>
-    <button class="nav-btn" data-label="Reports" onclick="showView('reports')"><span class="nav-ico">▣</span><span class="nav-label">Reports</span></button>
-    <button class="nav-btn" data-label="Wash Sales" onclick="showView('washsales')"><span class="nav-ico">⚠</span><span class="nav-label">Wash Sales</span></button>
-
+    <button class="nav-btn active" data-label="Dashboard" onclick="showView('dashboard')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-dashboard"/></svg></span><span class="nav-label">Dashboard</span></button>
+    <button class="nav-btn" data-label="Performance" onclick="showView('performance')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-performance"/></svg></span><span class="nav-label">Performance</span></button>
+    <button class="nav-btn" data-label="Analytics" onclick="showView('analytics')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-analytics"/></svg></span><span class="nav-label">Analytics</span></button>
+    <button class="nav-btn" data-label="Insights" onclick="showView('insights')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-insights"/></svg></span><span class="nav-label">Insights</span></button>
+    <div class="sidebar-section">Trades</div>
+    <button class="nav-btn" data-label="Open Positions" onclick="showView('positions')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-positions"/></svg></span><span class="nav-label">Open Positions</span></button>
+    <button class="nav-btn" data-label="Closed Trades" onclick="showView('closed')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-closed"/></svg></span><span class="nav-label">Closed Trades</span></button>
+    <button class="nav-btn" data-label="Trade Log" onclick="showView('trades')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-trades"/></svg></span><span class="nav-label">Trade Log</span></button>
     <div class="sidebar-section">Journal</div>
-    <button class="nav-btn" data-label="Trade Journal" onclick="showView('journal')"><span class="nav-ico">✎</span><span class="nav-label">Trade Journal</span></button>
-    <button class="nav-btn" data-label="Journal Report" onclick="showView('journal-report')"><span class="nav-ico">❏</span><span class="nav-label">Journal Report</span></button>
-
+    <button class="nav-btn" data-label="Trade Journal" onclick="showView('journal')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal"/></svg></span><span class="nav-label">Trade Journal</span></button>
+    <button class="nav-btn" data-label="Journal Report" onclick="showView('journal-report')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal-report"/></svg></span><span class="nav-label">Journal Report</span></button>
+    <div class="sidebar-section">Tax &amp; Reports</div>
+    <button class="nav-btn" data-label="Reports" onclick="showView('reports')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg></span><span class="nav-label">Reports</span></button>
+    <button class="nav-btn" data-label="Wash Sales" onclick="showView('washsales')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-washsales"/></svg></span><span class="nav-label">Wash Sales</span></button>
     <div class="sidebar-section">Data</div>
-    <button class="nav-btn" data-label="Import" onclick="showView('import')"><span class="nav-ico">⬆</span><span class="nav-label">Import</span></button>
-    <button class="nav-btn" data-label="Audit Trail" onclick="showView('audit')"><span class="nav-ico">⌖</span><span class="nav-label">Audit Trail</span></button>
-    <button class="nav-btn" data-label="Field Matrix" onclick="showView('fields')"><span class="nav-ico">⊞</span><span class="nav-label">Field Matrix</span></button>
+    <button class="nav-btn" data-label="Import &amp; Backup" onclick="showView('import')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg></span><span class="nav-label">Import &amp; Backup</span></button>
+    <button class="nav-btn" data-label="Audit Trail" onclick="showView('audit')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-audit"/></svg></span><span class="nav-label">Audit Trail</span></button>
   </nav>
 
   <div class="sidebar-foot">
-    <button class="btn btn-sm" id="btnSaveFile" onclick="saveDataFile()" style="background:var(--green-dim);color:var(--green);border:1px solid var(--green);font-weight:700;" title="Save all data to disk">💾 <span class="btn-label">Save</span></button>
+    <button class="btn btn-sm" id="btnSaveFile" onclick="saveDataFile()" title="Save all data to disk"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg> <span class="btn-label">Save</span></button>
     <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark / light mode" aria-label="Toggle theme"><span class="theme-ico">☾</span><span class="theme-label">Dark Mode</span></button>
   </div>
 </aside>
@@ -64,15 +60,16 @@
 
 <!-- TOP BAR -->
 <header class="topbar">
+  <h1 class="page-title" id="pageTitle">Dashboard</h1>
   <div class="topbar-stats" id="topbarStats">
-    <div class="tstat"><div class="tstat-label">Realized P&L<br><span id="ts-realized-scope" style="font-size:9px;color:var(--text2);font-weight:400;letter-spacing:0.05em;text-transform:uppercase"></span></div><div class="tstat-val" id="ts-realized" style="color:var(--text2)">—</div></div>
+    <div class="tstat"><div class="tstat-label">Realized P&L<br> <span id="ts-realized-scope" style="font-size:11px;color:var(--text2);font-weight:400;"></span></div><div class="tstat-val" id="ts-realized" style="color:var(--text2)">—</div></div>
     <div class="tstat"><div class="tstat-label">Open Positions</div><div class="tstat-val" id="ts-open">0</div></div>
     <div class="tstat"><div class="tstat-label" id="ts-total-label">Total Records</div><div class="tstat-val" id="ts-total">0</div></div>
     <div class="tstat"><div class="tstat-label">Win Rate</div><div class="tstat-val" id="ts-wr" style="color:var(--text2)">—</div></div>
   </div>
   <div class="topbar-actions">
-    <span id="backendBadge" style="font-family:var(--mono);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;padding:3px 8px;border-radius:3px;border:1px solid var(--border);color:var(--text2);background:var(--bg0);white-space:nowrap;cursor:default;" title="Current storage backend">Backend: none</span>
-    <button class="btn btn-sm" onclick="showView('import')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Import data or manage storage">⬆ Import Data</button>
+    <span id="backendBadge" class="backend-badge" title="Current storage backend">Backend: none</span>
+    <button class="btn btn-primary" onclick="showView('import')" title="Import data or manage storage">Import data</button>
   </div>
 </header>
 
@@ -86,18 +83,18 @@
     <!-- Row 1: filter controls -->
     <div class="dash-filter-controls">
       <div class="dash-filter-group">
-        <label class="dash-filter-label">Year</label>
+        <label for="dashboardYearSelect" class="dash-filter-label">Year</label>
         <select id="dashboardYearSelect" onchange="applyDashboardFilter()" class="dash-select">
           <option value="">All Years</option>
         </select>
       </div>
       <div class="dash-filter-group">
-        <label class="dash-filter-label">From</label>
-        <input type="date" id="dashboardDateStart" class="dash-input" />
+        <label for="dashboardDateStart" class="dash-filter-label">From</label>
+        <input type="date" id="dashboardDateStart" class="dash-input" onchange="document.getElementById('dashboardYearSelect').value='';applyDashboardFilter()" />
       </div>
       <div class="dash-filter-group">
-        <label class="dash-filter-label">To</label>
-        <input type="date" id="dashboardDateEnd" class="dash-input" />
+        <label for="dashboardDateEnd" class="dash-filter-label">To</label>
+        <input type="date" id="dashboardDateEnd" class="dash-input" onchange="document.getElementById('dashboardYearSelect').value='';applyDashboardFilter()" />
       </div>
       <div class="dash-filter-group">
         <label class="dash-filter-label">Type</label>
@@ -107,60 +104,60 @@
         </div>
       </div>
     </div>
-    <!-- Row 2: actions + status -->
     <div class="dash-filter-actions">
-      <button class="btn btn-sm btn-accent" onclick="applyDashboardFilter()">Apply</button>
       <button class="btn btn-sm" onclick="resetDashboardFilter()">Reset</button>
       <span class="dash-filter-active" id="dashboardFilterLabel">Viewing: All Years</span>
     </div>
   </div>
 
-  <!-- ── Hero KPI row ─────────────────────────────────── -->
+  <!-- ── P&L statement + supporting facts ─────────────── -->
   <div class="dash-hero">
-
-    <div class="hero-kpi hero-kpi--green hero-kpi--wide">
-      <div class="hero-kpi-label">Realized P&amp;L</div>
+    <section class="stmt" aria-labelledby="stmtTitle">
+      <h2 class="stmt-title" id="stmtTitle">Realized P&amp;L</h2>
       <div class="dash-kpi-value lg" id="kpi-realized">—</div>
-      <div class="hero-kpi-sub" id="kpi-realized-sub">Closed options only</div>
-      <div class="dash-kpi-split" id="kpi-pnl-breakdown" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--c-border);display:none;">
-        <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-opt-pnl">—</span><span class="dash-kpi-split-lbl">Options</span></div>
-        <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-stk-pnl">—</span><span class="dash-kpi-split-lbl">Stock / ETF</span></div>
-        <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-div-pnl">—</span><span class="dash-kpi-split-lbl">Dividends</span></div>
-        <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-int-pnl">—</span><span class="dash-kpi-split-lbl">Interest</span></div>
+      <p class="stmt-note kpi-compare" id="kpi-realized-cmp"></p>
+      <div class="stmt-lines" id="kpi-pnl-breakdown" style="display:none;">
+        <div><span id="kpi-opt-pnl">—</span><small>Options</small></div>
+        <div><span id="kpi-stk-pnl">—</span><small>Stock and ETF</small></div>
+        <div><span id="kpi-div-pnl">—</span><small>Dividends</small></div>
+        <div><span id="kpi-int-pnl">—</span><small>Interest</small></div>
       </div>
-    </div>
-
-    <div class="hero-kpi hero-kpi--blue">
-      <div class="hero-kpi-label">Win Rate</div>
-      <div class="hero-kpi-value" id="kpi-wr">—</div>
-      <div class="hero-kpi-sub" id="kpi-wr-sub">Closed option trades</div>
-    </div>
-
-    <div class="hero-kpi hero-kpi--blue">
-      <div class="hero-kpi-label">Profit Factor</div>
-      <div class="hero-kpi-value" id="kpi-pf">—</div>
-      <div class="hero-kpi-sub">Gross wins ÷ losses</div>
-    </div>
-
-    <div class="hero-kpi hero-kpi--teal">
-      <div class="hero-kpi-label">Open Positions</div>
-      <div class="hero-kpi-value" id="kpi-open">—</div>
-      <div class="hero-kpi-sub">Options + stock</div>
-    </div>
-
-    <div class="hero-kpi hero-kpi--green">
-      <div class="hero-kpi-label">Premium Collected</div>
-      <div class="hero-kpi-value" id="kpi-premium">—</div>
-      <div class="hero-kpi-sub">Closed STOs only</div>
-    </div>
-
+      <p class="stmt-note" id="kpi-realized-sub">Closed options only</p>
+      <button class="kpi-link" type="button" onclick="drillRealized()">View trades</button>
+    </section>
+    <dl class="facts">
+      <div class="fact"><dt>Win rate<span class="fact-sub" id="kpi-wr-sub">Closed option trades</span></dt><dd><span class="fact-val" id="kpi-wr">—</span><button class="kpi-link" type="button" onclick="drillClosed('losses')">Review losses</button></dd></div>
+      <div class="fact"><dt>Profit factor<span class="fact-sub">Dollars won per dollar lost</span></dt><dd><span class="fact-val" id="kpi-pf">—</span><button class="kpi-link" type="button" onclick="showView('insights')">Compare strategies</button></dd></div>
+      <div class="fact"><dt>Open positions<span class="fact-sub">As of now, all dates</span></dt><dd><span class="fact-val" id="kpi-open">—</span><button class="kpi-link" type="button" onclick="showView('positions')">View positions</button></dd></div>
+      <div class="fact"><dt>Premium collected<span class="fact-sub">On option trades closed in this period</span></dt><dd><span class="fact-val" id="kpi-premium">—</span></dd></div>
+    </dl>
   </div>
 
+  <!-- ── Expiry ladder: what each expiration could cost ── -->
+  <section class="dash-panel widget w-12 ladder" aria-labelledby="ladderTitle">
+    <div class="ladder-head">
+      <h2 class="ladder-title" id="ladderTitle">Expiry ladder</h2>
+      <p class="dash-panel-meta" id="ladderMeta"></p>
+      <button class="kpi-link" type="button" onclick="showView('positions')">View positions</button>
+    </div>
+    <ol class="ladder-rows" id="expiryLadder"></ol>
+  </section>
+
+  <div class="dash-stack">
+  <!-- ── Widget: what needs action ── -->
+  <details class="dash-panel widget" open>
+    <summary class="dash-panel-hdr">
+      <span class="dash-panel-title">Needs Attention</span>
+      <span class="dash-panel-meta" id="dashAlertsMeta"></span>
+    </summary>
+    <div class="dash-panel-body"><ul class="alert-list" id="dashAlerts"></ul></div>
+  </details>
+
   <!-- ── Widget: Coach (rule-based, computed locally) ── -->
-  <details class="dash-panel widget w-4" id="dashCoachPanel" open>
+  <details class="dash-panel widget" id="dashCoachPanel" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Coach</span>
-      <span class="dash-panel-meta">From your own trades · not advice</span>
+      <span class="dash-panel-meta">From your own trades, not advice</span>
     </summary>
     <div class="dash-panel-body">
       <ul class="ins-list" id="dashCoachList"><li>Import trades to get your coaching notes.</li></ul>
@@ -171,27 +168,29 @@
     </div>
   </details>
 
+  </div>
+
   <!-- ── Collapsible: Charts ───────────────────────────── -->
   <details class="dash-panel widget w-8" id="chartsPanel" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Charts</span>
-      <span class="dash-panel-meta" id="pnlChartSub">Cumulative P&amp;L · By symbol · By type</span>
+      <span class="dash-panel-meta" id="pnlChartSub"></span>
     </summary>
     <div class="dash-panel-body">
       <div id="chartEmptyState" class="dash-empty-state" style="display:none;">No chart data — import trades to populate charts.</div>
       <div id="chartContent">
         <div class="dash-chart-section">
-          <div class="dash-chart-label">Cumulative Realized P&amp;L</div>
+          <div class="dash-chart-label">Cumulative realized P&amp;L</div>
           <div class="chart-wrap"><canvas id="pnlChart" role="img" aria-label="Cumulative realized P&L over time">Cumulative realized P&L chart</canvas></div>
         </div>
         <div class="dash-chart-grid">
           <div>
-            <div class="dash-chart-label">P&amp;L by Underlying</div>
+            <div class="dash-chart-label">P&amp;L by underlying (click a bar for its trades)</div>
             <div class="chart-wrap chart-wrap--sm"><canvas id="symbolChart" role="img" aria-label="P&L by underlying symbol">P&L by symbol</canvas></div>
           </div>
           <div>
-            <div class="dash-chart-label">Trade Type Breakdown</div>
-            <div class="chart-wrap chart-wrap--sm"><canvas id="typeChart" role="img" aria-label="Trade type breakdown">Trade type chart</canvas></div>
+            <div class="dash-chart-label">P&amp;L by month (last 24)</div>
+            <div class="chart-wrap chart-wrap--sm"><canvas id="monthChart" role="img" aria-label="Realized P&L by month">P&L by month</canvas></div>
           </div>
         </div>
       </div>
@@ -202,7 +201,7 @@
   <details class="dash-panel widget w-12" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">P&amp;L Detail</span>
-      <span class="dash-panel-meta">Fees · Income · Tax estimates</span>
+      <span class="dash-panel-meta">Tax figures are estimates (top federal bracket, 37% / 20%; ignores losses in other categories, state tax and NIIT)</span>
     </summary>
     <div class="dash-panel-body">
       <div class="dash-kpi-row">
@@ -220,7 +219,7 @@
         </div>
 
         <div class="dash-kpi accent-red" data-tip="Estimate only. Equity options (SPY, PLTR, etc.) are taxed as short-term capital gains at ordinary income rates. SPX/NDX cash-settled index options qualify for Section 1256 60/40 treatment (~26.8% blended). Consult your CPA.">
-          <div class="dash-kpi-label">Est. Tax — Options ⓘ</div>
+          <div class="dash-kpi-label">Est. tax, options ⓘ</div>
           <div class="dash-kpi-value" id="kpi-tax-options">—</div>
           <div class="dash-kpi-split" style="margin-top:4px;">
             <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-tax-options-rate">—</span><span class="dash-kpi-split-lbl">rate used</span></div>
@@ -229,18 +228,18 @@
           <div class="dash-kpi-sub" style="margin-top:4px;" id="kpi-tax-options-note">Short-term ordinary income</div>
         </div>
 
-        <div class="dash-kpi accent-red" data-tip="Estimate only. Stock/ETF gains from assignments are typically short-term (held under 1 year). Long-term gains (held over 1 year) are taxed at 0%, 15%, or 20%. Consult your CPA.">
-          <div class="dash-kpi-label">Est. Tax — Stock / ETF ⓘ</div>
+        <div class="dash-kpi accent-red" data-tip="Estimate only. Shares held over 1 year use the 20% long-term rate, all others 37%. Your own bracket may be lower. Consult your CPA.">
+          <div class="dash-kpi-label">Est. tax, stock and ETF ⓘ</div>
           <div class="dash-kpi-value" id="kpi-tax-stock">—</div>
           <div class="dash-kpi-split" style="margin-top:4px;">
             <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-tax-stock-rate">—</span><span class="dash-kpi-split-lbl">rate used</span></div>
             <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-tax-stock-base">—</span><span class="dash-kpi-split-lbl">taxable P&amp;L</span></div>
           </div>
-          <div class="dash-kpi-sub" style="margin-top:4px;">Short-term (assignments)</div>
+          <div class="dash-kpi-sub" style="margin-top:4px;">By holding period · 37% short, 20% long</div>
         </div>
 
         <div class="dash-kpi accent-red" data-tip="Estimate only. Qualified dividends (SPY, VYM, etc., held 60+ days) are taxed at 20% LTCG rate. Non-qualified dividends (YieldMax ETFs: TSLY, CONY, ULTY, etc.) are taxed as ordinary income at 37%. Consult your CPA.">
-          <div class="dash-kpi-label">Est. Tax — Dividends ⓘ</div>
+          <div class="dash-kpi-label">Est. tax, dividends ⓘ</div>
           <div class="dash-kpi-value" id="kpi-tax-div">—</div>
           <div class="dash-kpi-split" style="margin-top:4px;">
             <div class="dash-kpi-split-item"><span class="dash-kpi-split-val" id="kpi-tax-div-qual">—</span><span class="dash-kpi-split-lbl">qualified</span></div>
@@ -257,7 +256,7 @@
   <details class="dash-panel widget w-6" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Options Performance</span>
-      <span class="dash-panel-meta">Win/loss stats · Best &amp; worst trades</span>
+      <span class="dash-panel-meta"></span>
     </summary>
     <div class="dash-panel-body">
       <div class="dash-kpi-row">
@@ -330,7 +329,7 @@
   <details class="dash-panel widget w-6" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">How Options Closed</span>
-      <span class="dash-panel-meta">Expiry · BTC · Assignments · Exposure</span>
+      <span class="dash-panel-meta"></span>
     </summary>
     <div class="dash-panel-body">
       <div class="dash-kpi-row">
@@ -354,13 +353,13 @@
         </div>
 
         <div class="dash-kpi accent-amber">
-          <div class="dash-kpi-label">Assigned — Puts</div>
+          <div class="dash-kpi-label">Puts assigned</div>
           <div class="dash-kpi-value" id="kpi-asgn-puts">—</div>
           <div class="dash-kpi-sub" id="kpi-asgn-puts-sub">Stock received at strike</div>
         </div>
 
         <div class="dash-kpi accent-amber">
-          <div class="dash-kpi-label">Assigned — Calls</div>
+          <div class="dash-kpi-label">Calls assigned</div>
           <div class="dash-kpi-value" id="kpi-asgn-calls">—</div>
           <div class="dash-kpi-sub">Stock called away</div>
         </div>
@@ -387,31 +386,11 @@
     </div>
   </details>
 
-  <!-- ── Collapsible: Trade Breakdown ─────────────────── -->
-  <details class="dash-panel widget w-6" open>
-    <summary class="dash-panel-hdr">
-      <span class="dash-panel-title">Trade Breakdown</span>
-      <span class="dash-panel-meta">Action counts by type</span>
-    </summary>
-    <div class="dash-panel-body">
-      <div class="dash-kpi-row">
-        <div class="dash-kpi"><div class="dash-kpi-label">Sell to Open</div><div class="dash-kpi-value" id="kpi-sto">—</div><div class="dash-kpi-sub" id="kpi-sto-sub">Option contracts sold</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Buy to Close</div><div class="dash-kpi-value" id="kpi-btc">—</div><div class="dash-kpi-sub" id="kpi-btc-sub">Options bought back</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Buy to Open</div><div class="dash-kpi-value" id="kpi-bto">—</div><div class="dash-kpi-sub" id="kpi-bto-sub">Option contracts bought</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Sell to Close</div><div class="dash-kpi-value" id="kpi-stc">—</div><div class="dash-kpi-sub" id="kpi-stc-sub">Options sold to close</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Stock Buys</div><div class="dash-kpi-value" id="kpi-stock-buy">—</div><div class="dash-kpi-sub" id="kpi-stock-buy-sub">Stock purchases</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Stock Sales</div><div class="dash-kpi-value" id="kpi-stock-sell">—</div><div class="dash-kpi-sub" id="kpi-stock-sell-sub">Stock sales</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Assigned</div><div class="dash-kpi-value" id="kpi-assigned">—</div><div class="dash-kpi-sub" id="kpi-assigned-sub">Assignment closures</div></div>
-        <div class="dash-kpi"><div class="dash-kpi-label">Expired</div><div class="dash-kpi-value" id="kpi-expired">—</div><div class="dash-kpi-sub" id="kpi-expired-sub">Expirations</div></div>
-      </div>
-    </div>
-  </details>
-
   <!-- ── Collapsible: Recent Closed Trades ────────────── -->
   <details class="dash-panel widget w-12" open>
     <summary class="dash-panel-hdr">
       <span class="dash-panel-title">Recent Closed Trades</span>
-      <span class="dash-panel-meta">Last 30 · sorted by close date</span>
+      <span class="dash-panel-meta">Latest 30</span>
     </summary>
     <div class="tbl-wrap">
       <table id="recentTable">
@@ -429,7 +408,7 @@
 
 <!-- ===== ANALYTICS ===== -->
 <div class="view" id="view-insights">
-  <div class="view-head"><div><h2>Insights</h2><p class="field-hint">Evaluator, peak performance, tags, risk rules, and per-trade reports. All computed in your browser.</p></div></div>
+  <div class="view-head"><div><p class="field-hint">Evaluator, peak performance, tags, risk rules, and per-trade reports. All computed in your browser.</p></div></div>
   <div id="insRoot"></div>
 </div>
 
@@ -540,7 +519,7 @@
     <div class="kpi"><div class="kpi-label">Current Yearly P&L</div><div class="kpi-value pos n" id="perf-year-pnl">—</div><div class="kpi-sub" id="perf-year-sub">—</div></div>
   </div>
 
-  <div class="card" id="perfRangeStatsCard" style="margin-bottom:16px;background:linear-gradient(160deg, var(--bg2), var(--bg1));border:1px solid var(--border);display:none;">
+  <div class="card" id="perfRangeStatsCard" style="margin-bottom:16px;display:none;">
     <div class="card-header"><span class="card-title">Range Statistics</span></div>
     <div class="kpi-grid" style="padding:0 16px 16px;">
       <div class="kpi"><div class="kpi-label">Avg Daily P&L</div><div class="kpi-value pos n" id="rs-avg-daily">—</div><div class="kpi-sub" id="rs-avg-daily-sub">—</div></div>
@@ -552,11 +531,11 @@
     </div>
   </div>
 
-  <div class="card" style="margin-bottom:16px;background:linear-gradient(160deg, var(--bg2), var(--bg1));border:1px solid var(--border);">
+  <div class="card" style="margin-bottom:16px;">
     <div class="card-header"><span class="card-title">Quick Filters</span></div>
     <div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Period</label>
+        <label>Period</label>
         <div style="display:flex;gap:6px;">
           <button class="filter-btn active" id="perf-daily" onclick="setPerformancePeriod('daily', this)">Daily</button>
           <button class="filter-btn" id="perf-weekly" onclick="setPerformancePeriod('weekly', this)">Weekly</button>
@@ -565,26 +544,26 @@
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Year</label>
-        <select id="perfYearSelect" onchange="applyPerformanceFilter()" style="width:100px;padding:6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+        <label for="perfYearSelect">Year</label>
+        <select id="perfYearSelect" onchange="applyPerformanceFilter()" style="width:100px;">
           <option value="">All Years</option>
         </select>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Start</label>
-        <input type="date" id="perfDateStart" style="width:130px;padding:6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+        <label for="perfDateStart">Start</label>
+        <input type="date" id="perfDateStart" style="width:130px;" />
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">End</label>
-        <input type="date" id="perfDateEnd" style="width:130px;padding:6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+        <label for="perfDateEnd">End</label>
+        <input type="date" id="perfDateEnd" style="width:130px;" />
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Symbol</label>
-        <input type="text" id="perfSymfilter" placeholder="e.g. SPY" style="width:80px;padding:6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+        <label for="perfSymfilter">Symbol</label>
+        <input type="text" id="perfSymfilter" placeholder="e.g. SPY" style="width:80px;" />
       </div>
-      <button class="btn btn-sm" onclick="applyPerformanceFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
-      <button class="btn btn-sm" onclick="resetPerformanceFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
-      <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text2);" id="perfFilterLabel">All filters active</span>
+      <button class="btn btn-primary btn-sm" onclick="applyPerformanceFilter()">Apply</button>
+      <button class="btn btn-sm" onclick="resetPerformanceFilter()">Reset</button>
+      <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text2);" id="perfFilterLabel">All filters active</span>
     </div>
   </div>
 
@@ -634,22 +613,22 @@
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Year</label>
-      <select id="closedYearSelect" style="width:90px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="closedYearSelect">Year</label>
+      <select id="closedYearSelect" style="width:90px;">
         <option value="">All</option>
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Start</label>
-      <input type="date" id="closedDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+      <label for="closedDateStart">Start</label>
+      <input type="date" id="closedDateStart" style="width:130px;" />
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">End</label>
-      <input type="date" id="closedDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+      <label for="closedDateEnd">End</label>
+      <input type="date" id="closedDateEnd" style="width:130px;" />
     </div>
-    <button class="btn btn-sm" onclick="applyClosedFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
-    <button class="btn btn-sm" onclick="resetClosedFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
-    <span id="closedFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:10px;color:var(--text2);margin-left:4px;"></span>
+    <button class="btn btn-primary btn-sm" onclick="applyClosedFilter()">Apply</button>
+    <button class="btn btn-sm" onclick="resetClosedFilter()">Reset</button>
+    <span id="closedFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:4px;"></span>
   </div>
 
   <div class="card">
@@ -670,7 +649,7 @@
           <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
           <option value="best">Best P&amp;L</option><option value="worst">Worst P&amp;L</option><option value="symbol">Symbol A–Z</option>
         </select>
-        <button class="btn btn-sm" type="button" onclick="exportClosedCSV()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download matching closed trades as CSV">⬇ CSV</button>
+        <button class="btn btn-sm" type="button" onclick="exportClosedCSV()" title="Download matching closed trades as CSV">CSV</button>
       </div>
     </div>
     <div class="tbl-wrap"><table id="closedTable">
@@ -694,40 +673,27 @@
 
 <!-- ===== POSITIONS ===== -->
 <div class="view" id="view-positions">
-  <div style="background:var(--bg1);border:1px solid var(--border-hi);border-left:3px solid var(--amber);border-radius:var(--r);padding:14px 18px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start;">
-    <span style="font-size:18px;line-height:1;margin-top:1px;">⚠</span>
-    <div>
-      <div style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber);margin-bottom:5px;">Security Notice</div>
-      <div style="font-size:13px;color:var(--text1);line-height:1.6;">
-        Due to security reasons, downloading your open positions data directly from Charles Schwab exposes sensitive account information — including account numbers, position sizes, and cost basis — within the export file.
-        As a result, <strong style="color:var(--text0)">this tab is intentionally left empty</strong> and is not populated from Schwab exports.
-        Open positions shown elsewhere in this app are derived from your transaction history only.
-      </div>
-    </div>
-  </div>
-  <div style="background:var(--bg1);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--text2);line-height:1.6;">
-    <strong style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text1);">Lot-matching note</strong> —
-    Stock positions use <strong style="color:var(--text1)">same-date buy priority</strong>: intraday buy/sell pairs cancel first, then standard FIFO applies to older lots. This may differ from your broker's lot-matching method or strict IRS FIFO accounting. Consult a tax advisor for official cost-basis reporting.
-  </div>
+  <p class="field-hint" style="margin-bottom:12px;">Derived from your transaction history, so it can differ from your broker if some history was never imported. No live prices: unrealized P&amp;L is not available here.</p>
+  <p class="field-hint" style="margin-bottom:12px;">Stock sales use the oldest shares first (FIFO), the usual broker default. If you chose another cost-basis method at your broker, its numbers will differ.</p>
   <div class="notice info" id="positionsNotice" style="display:none"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Year</label>
-      <select id="openYearSelect" style="width:90px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="openYearSelect">Year</label>
+      <select id="openYearSelect" style="width:90px;">
         <option value="">All</option>
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Opened From</label>
-      <input type="date" id="openDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+      <label for="openDateStart">Opened From</label>
+      <input type="date" id="openDateStart" style="width:130px;" />
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Opened To</label>
-      <input type="date" id="openDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+      <label for="openDateEnd">Opened To</label>
+      <input type="date" id="openDateEnd" style="width:130px;" />
     </div>
-    <button class="btn btn-sm" onclick="applyOpenFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
-    <button class="btn btn-sm" onclick="resetOpenFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
-    <span id="openFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:10px;color:var(--text2);margin-left:4px;"></span>
+    <button class="btn btn-primary btn-sm" onclick="applyOpenFilter()">Apply</button>
+    <button class="btn btn-sm" onclick="resetOpenFilter()">Reset</button>
+    <span id="openFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:4px;"></span>
   </div>
 
   <div class="card">
@@ -747,9 +713,9 @@
       <thead><tr>
         <th>Symbol</th><th>Type</th><th>Direction</th><th class="r">Qty</th>
         <th class="r">Avg Cost</th><th class="r">Strike</th><th>Expiry</th>
-        <th>Opened</th><th>Status</th><th class="r">Premium Rcvd</th><th class="r">P&L (realized leg)</th>
+        <th class="r">Days Left</th><th>Opened</th><th class="r">Premium Rcvd</th>
       </tr></thead>
-      <tbody><tr class="empty-row"><td colspan="11">No open positions. Import trades to populate.</td></tr></tbody>
+      <tbody><tr class="empty-row"><td colspan="10">No open positions. Import trades to populate.</td></tr></tbody>
     </table></div>
   </div>
 </div>
@@ -758,22 +724,22 @@
 <div class="view" id="view-trades">
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Year</label>
-      <select id="tradeYearSelect" style="width:90px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="tradeYearSelect">Year</label>
+      <select id="tradeYearSelect" style="width:90px;">
         <option value="">All</option>
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Start</label>
-      <input type="date" id="tradeDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+      <label for="tradeDateStart">Start</label>
+      <input type="date" id="tradeDateStart" style="width:130px;" />
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">End</label>
-      <input type="date" id="tradeDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" />
+      <label for="tradeDateEnd">End</label>
+      <input type="date" id="tradeDateEnd" style="width:130px;" />
     </div>
-    <button class="btn btn-sm" onclick="applyTradeFilter()" style="align-self:flex-end;background:var(--accent);color:var(--c-on-accent);border:none;">Apply</button>
-    <button class="btn btn-sm" onclick="resetTradeFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
-    <span id="tradeFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:10px;color:var(--text2);margin-left:4px;"></span>
+    <button class="btn btn-primary btn-sm" onclick="applyTradeFilter()">Apply</button>
+    <button class="btn btn-sm" onclick="resetTradeFilter()">Reset</button>
+    <span id="tradeFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:4px;"></span>
   </div>
   <div class="card">
     <div class="card-header">
@@ -789,7 +755,7 @@
           <option>Cash Dividend</option>
         </select>
         <button class="btn btn-sm btn-primary" type="button" onclick="openManualTrade()">+ Add Trade</button>
-        <button class="btn btn-sm" type="button" onclick="exportTradeLogCSV()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download the filtered rows as CSV">⬇ CSV</button>
+        <button class="btn btn-sm" type="button" onclick="exportTradeLogCSV()" title="Download the filtered rows as CSV">CSV</button>
       </div>
     </div>
     <div class="tbl-wrap"><table id="tradesTable">
@@ -802,7 +768,7 @@
 
 <!-- ===== TRADING JOURNAL ===== -->
 <div class="view" id="view-journal">
-  <div class="section-title">Trading Journal — Decision Documentation</div>
+  <div class="section-title">Your notes on each trade</div>
 
   <!-- View toggle -->
   <div class="ws-subtab-bar" style="margin-bottom:12px;">
@@ -813,18 +779,18 @@
   <!-- Entries filter bar -->
   <div id="jvFilterEntries" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">From Date</label>
-      <input type="date" id="journalDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournal()">
+      <label for="journalDateStart">From Date</label>
+      <input type="date" id="journalDateStart" style="width:130px;" oninput="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">To Date</label>
-      <input type="date" id="journalDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournal()">
+      <label for="journalDateEnd">To Date</label>
+      <input type="date" id="journalDateEnd" style="width:130px;" oninput="renderJournal()">
     </div>
-    <button class="btn btn-sm" onclick="journalQuickRange('ytd')" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">YTD</button>
-    <button class="btn btn-sm" onclick="resetJournalFilter()" style="align-self:flex-end;background:var(--bg3);color:var(--text1);border:1px solid var(--border);">Reset</button>
+    <button class="btn btn-sm" onclick="journalQuickRange('ytd')">YTD</button>
+    <button class="btn btn-sm" onclick="resetJournalFilter()">Reset</button>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Strategy</label>
-      <select id="journalStrategyFilter" onchange="renderJournal()" style="width:150px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="journalStrategyFilter">Strategy</label>
+      <select id="journalStrategyFilter" onchange="renderJournal()" style="width:150px;">
         <option value="">All Strategies</option>
         <option value="Iron Condor">Iron Condor</option>
         <option value="Vertical Call Spread">Vertical Call Spread</option>
@@ -844,12 +810,12 @@
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Search</label>
-      <input type="text" id="journalSearch" placeholder="Search symbol, action..." style="padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);width:180px;" oninput="renderJournal()">
+      <label for="journalSearch">Search</label>
+      <input type="text" id="journalSearch" placeholder="Search symbol, action..." style="width:180px;" oninput="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Sort</label>
-      <select id="journalSort" onchange="renderJournal()" style="width:150px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="journalSort">Sort</label>
+      <select id="journalSort" onchange="renderJournal()" style="width:150px;">
         <option value="date-desc">Newest First</option>
         <option value="date-asc">Oldest First</option>
         <option value="ticker">Ticker A-Z</option>
@@ -861,20 +827,20 @@
   <!-- Trades filter bar (hidden by default) -->
   <div id="jvFilterTrades" style="display:none;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Closed From</label>
-      <input type="date" id="jtDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournal()">
+      <label for="jtDateStart">Closed From</label>
+      <input type="date" id="jtDateStart" style="width:130px;" oninput="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Closed To</label>
-      <input type="date" id="jtDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournal()">
+      <label for="jtDateEnd">Closed To</label>
+      <input type="date" id="jtDateEnd" style="width:130px;" oninput="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Symbol</label>
-      <input type="text" id="jtSearch" placeholder="Filter symbol…" style="width:120px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournal()">
+      <label for="jtSearch">Symbol</label>
+      <input type="text" id="jtSearch" placeholder="Filter symbol…" style="width:120px;" oninput="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Close Type</label>
-      <select id="jtCloseType" onchange="renderJournal()" style="width:150px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="jtCloseType">Close Type</label>
+      <select id="jtCloseType" onchange="renderJournal()" style="width:150px;">
         <option value="">All</option>
         <option value="closed">Closed (BTC/STC)</option>
         <option value="expired">Expired Worthless</option>
@@ -884,16 +850,16 @@
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Instrument</label>
-      <select id="jtInstrument" onchange="renderJournal()" style="width:120px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="jtInstrument">Instrument</label>
+      <select id="jtInstrument" onchange="renderJournal()" style="width:120px;">
         <option value="">All</option>
         <option value="option">Options</option>
         <option value="stock">Stocks / ETFs</option>
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Sort</label>
-      <select id="jtSort" onchange="renderJournal()" style="width:160px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="jtSort">Sort</label>
+      <select id="jtSort" onchange="renderJournal()" style="width:160px;">
         <option value="date-desc">Close Date ↓</option>
         <option value="date-asc">Close Date ↑</option>
         <option value="pnl-best">Best P&amp;L First</option>
@@ -913,19 +879,19 @@
   <div class="jt-modal-box" style="background:var(--bg0);margin:20px auto;max-width:900px;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,0.3);">
     <div style="padding:20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
       <h2 style="margin:0;color:var(--text0);">Trade Journal Entry</h2>
-      <button onclick="closeJournalModal()" style="background:none;border:none;color:var(--text1);font-size:20px;cursor:pointer;">&times;</button>
+      <button onclick="closeJournalModal()" style="cursor:pointer;">&times;</button>
     </div>
     <div class="jt-modal-grid" style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px;">
       <!-- Left: Trade Summary & Chart -->
       <div>
         <div style="background:var(--bg2);padding:16px;border-radius:6px;margin-bottom:16px;">
-          <div style="font-size:10px;color:var(--text2);text-transform:uppercase;font-weight:700;margin-bottom:8px;">Trade Summary</div>
+          <div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:8px;">Trade Summary</div>
           <div id="journalSummary" style="font-size:14px;color:var(--text0);line-height:1.6;"></div>
         </div>
         <div id="journalEntryPositionCard" style="background:var(--bg2);padding:16px;border-radius:6px;margin-bottom:16px;display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <div style="font-size:10px;color:var(--text2);text-transform:uppercase;font-weight:700;">Entry Position(s)</div>
-            <button id="journalEntryPositionAddBtn" onclick="addJournalEntryPositionRow()" type="button" style="font-size:11px;padding:2px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text0);cursor:pointer;">+ Add Entry Lot</button>
+            <div style="font-size:11px;color:var(--text2);font-weight:700;">Entry Position(s)</div>
+            <button id="journalEntryPositionAddBtn" onclick="addJournalEntryPositionRow()" type="button" style="cursor:pointer;">+ Add Entry Lot</button>
           </div>
           <div id="journalEntryPositionRows"></div>
           <div id="journalEntryPositionSummary" style="font-size:13px;color:var(--text1);line-height:1.6;margin-top:6px;"></div>
@@ -937,8 +903,8 @@
       <!-- Right: Notes & Screenshots -->
       <div>
         <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:8px;text-transform:uppercase;">Trading Strategy</label>
-          <select id="journalStrategy" onchange="handleStrategyChange()" style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-size:12px;">
+          <label for="journalStrategy" style="display:block;margin-bottom:8px;">Trading Strategy</label>
+          <select id="journalStrategy" onchange="handleStrategyChange()" style="width:100%;">
             <option value="">— Select Strategy —</option>
             <option value="Iron Condor">Iron Condor</option>
             <option value="Vertical Call Spread">Vertical Call Spread</option>
@@ -956,22 +922,22 @@
             <option value="Stock Called Away (Call)">Stock Called Away (Call)</option>
             <option value="Other">Other (Custom)</option>
           </select>
-          <input type="text" id="journalStrategyCustom" placeholder="Enter custom strategy name..." style="width:100%;padding:8px;margin-top:8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-size:12px;display:none;" />
+          <input type="text" id="journalStrategyCustom" placeholder="Enter custom strategy name..." style="width:100%;margin-top:8px;display:none;" />
         </div>
         <div id="journalLegsCard" style="margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <label style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;">Paired Legs</label>
-            <button id="journalLegAddBtn" onclick="addJournalLegRow()" type="button" style="font-size:11px;padding:2px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text0);cursor:pointer;">+ Pair Leg</button>
+            <label>Paired Legs</label>
+            <button id="journalLegAddBtn" onclick="addJournalLegRow()" type="button" style="cursor:pointer;">+ Pair Leg</button>
           </div>
           <div id="journalLegRows"></div>
           <div id="journalLegHint" style="font-size:11px;color:var(--text2);line-height:1.5;"></div>
         </div>
         <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:8px;text-transform:uppercase;">Trade Notes</label>
+          <label for="journalNotes" style="display:block;margin-bottom:8px;">Trade Notes</label>
           <textarea id="journalNotes" placeholder="Document your analysis, rationale, and decision-making process..." onpaste="handleJournalPaste(event)" style="width:100%;height:200px;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-family:var(--mono);font-size:12px;resize:vertical;"></textarea>
         </div>
         <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:8px;text-transform:uppercase;">Screenshots / Evidence</label>
+          <label style="display:block;margin-bottom:8px;">Screenshots / Evidence</label>
           <div id="journalScreenshots" onpaste="handleJournalPaste(event)" style="background:var(--bg2);border:2px dashed var(--border);border-radius:4px;padding:16px;text-align:center;cursor:pointer;" onclick="document.getElementById('journalImageInput').click();">
             <div style="color:var(--text2);font-size:12px;">Click to upload or paste screenshots (Ctrl/Cmd+V)</div>
             <input type="file" id="journalImageInput" multiple accept="image/*" style="display:none;" onchange="handleJournalImageUpload(event)">
@@ -980,7 +946,7 @@
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-primary" onclick="saveJournalEntry()" style="flex:1;">Save Entry</button>
-          <button class="btn" onclick="closeJournalModal()" style="flex:1;background:var(--bg2);border:1px solid var(--border);">Close</button>
+          <button class="btn" onclick="closeJournalModal()" style="flex:1;">Close</button>
         </div>
       </div>
     </div>
@@ -998,7 +964,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:14px;flex-shrink:0;">
         <div id="tradeModalPnl"></div>
-        <button onclick="closeTradeModal()" style="background:none;border:none;color:var(--text1);font-size:22px;cursor:pointer;line-height:1;">&times;</button>
+        <button onclick="closeTradeModal()" style="cursor:pointer;line-height:1;">&times;</button>
       </div>
     </div>
     <!-- Body -->
@@ -1013,8 +979,8 @@
       <!-- Right: Notes & screenshots -->
       <div>
         <div style="margin-bottom:14px;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:8px;text-transform:uppercase;">Trading Strategy</label>
-          <select id="tradeStrategy" onchange="handleTradeStrategyChange()" style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-size:12px;">
+          <label for="tradeStrategy" style="display:block;margin-bottom:8px;">Trading Strategy</label>
+          <select id="tradeStrategy" onchange="handleTradeStrategyChange()" style="width:100%;">
             <option value="">— Select Strategy —</option>
             <option value="Iron Condor">Iron Condor</option>
             <option value="Vertical Call Spread">Vertical Call Spread</option>
@@ -1032,20 +998,20 @@
             <option value="Stock Called Away (Call)">Stock Called Away (Call)</option>
             <option value="Other">Other (Custom)</option>
           </select>
-          <input type="text" id="tradeStrategyCustom" placeholder="Enter custom strategy name…" style="width:100%;padding:8px;margin-top:8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-size:12px;display:none;box-sizing:border-box;" />
+          <input type="text" id="tradeStrategyCustom" placeholder="Enter custom strategy name…" style="width:100%;margin-top:8px;display:none;box-sizing:border-box;" />
         </div>
         <!-- Open-leg notes (read-only) -->
         <div id="tradeOpenNoteBlock" style="margin-bottom:14px;display:none;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:6px;text-transform:uppercase;">Open Leg Notes</label>
+          <label style="display:block;margin-bottom:6px;">Open Leg Notes</label>
           <div id="tradeOpenNote" style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;font-size:12px;color:var(--text1);line-height:1.5;white-space:pre-wrap;font-family:var(--mono);min-height:48px;"></div>
         </div>
         <!-- Close-leg / trade notes -->
         <div style="margin-bottom:14px;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:6px;text-transform:uppercase;">Trade Notes</label>
+          <label for="tradeNotes" style="display:block;margin-bottom:6px;">Trade Notes</label>
           <textarea id="tradeNotes" placeholder="Document your rationale, outcome, and lessons learned…" onpaste="handleTradePaste(event)" style="width:100%;height:160px;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text0);font-family:var(--mono);font-size:12px;resize:vertical;box-sizing:border-box;"></textarea>
         </div>
         <div style="margin-bottom:14px;">
-          <label style="display:block;font-size:10px;color:var(--text2);font-weight:700;margin-bottom:6px;text-transform:uppercase;">Screenshots / Evidence</label>
+          <label style="display:block;margin-bottom:6px;">Screenshots / Evidence</label>
           <div id="tradeScreenshots" style="background:var(--bg2);border:2px dashed var(--border);border-radius:4px;padding:14px;text-align:center;cursor:pointer;" onclick="document.getElementById('tradeImageInput').click()">
             <div style="color:var(--text2);font-size:12px;">Click to upload or paste (Ctrl/Cmd+V)</div>
             <input type="file" id="tradeImageInput" multiple accept="image/*" style="display:none;" onchange="handleTradeImageUpload(event)">
@@ -1054,7 +1020,7 @@
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-primary" onclick="saveTradeNote()" style="flex:1;">Save Notes</button>
-          <button class="btn" onclick="closeTradeModal()" style="flex:1;background:var(--bg2);border:1px solid var(--border);">Close</button>
+          <button class="btn" onclick="closeTradeModal()" style="flex:1;">Close</button>
         </div>
       </div>
     </div>
@@ -1063,17 +1029,17 @@
 
 <!-- ===== JOURNAL REPORT ===== -->
 <div class="view" id="view-journal-report">
-  <div class="section-title">Trading Journal Report — IRS Audit Documentation</div>
+  <div class="section-title">Trade records for your CPA</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">From Date</label>
-      <input type="date" id="jrDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournalReport()">
+      <label for="jrDateStart">From Date</label>
+      <input type="date" id="jrDateStart" style="width:130px;" oninput="renderJournalReport()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">To Date</label>
-      <input type="date" id="jrDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderJournalReport()">
+      <label for="jrDateEnd">To Date</label>
+      <input type="date" id="jrDateEnd" style="width:130px;" oninput="renderJournalReport()">
     </div>
-    <button class="btn btn-sm" onclick="jrExportCSV()" style="background:var(--green-dim);color:var(--green);border:1px solid var(--green);align-self:flex-end;">⬇ Export for CPA</button>
+    <button class="btn btn-sm" onclick="jrExportCSV()">Export for CPA</button>
   </div>
   <div id="journalReportContainer"></div>
 </div>
@@ -1092,26 +1058,26 @@
   <div id="ws-panel-basic">
     <div class="rpt-filter-bar">
       <div>
-        <label>Year</label>
-        <select id="wsYear" onchange="wsPickYear()" style="width:86px">
+        <label for="wsYear">Year</label>
+        <select id="wsYear" onchange="wsPickYear()" style="width:86px;">
           <option value="">— All —</option>
         </select>
       </div>
       <div>
-        <label>Date From</label>
+        <label for="wsDateFrom">Date From</label>
         <input type="date" id="wsDateFrom" onchange="wsClearYear(); renderWashSales()">
       </div>
       <div>
-        <label>Date To</label>
+        <label for="wsDateTo">Date To</label>
         <input type="date" id="wsDateTo" onchange="wsClearYear(); renderWashSales()">
       </div>
       <div>
-        <label>Symbol</label>
-        <input type="text" id="wsSymbol" placeholder="e.g. TSLA, SPY" oninput="renderWashSales()" style="width:120px">
+        <label for="wsSymbol">Symbol</label>
+        <input type="text" id="wsSymbol" placeholder="e.g. TSLA, SPY" oninput="renderWashSales()" style="width:120px;">
       </div>
       <div>
-        <label>Risk</label>
-        <select id="wsRisk" onchange="renderWashSales()" style="width:100px">
+        <label for="wsRisk">Risk</label>
+        <select id="wsRisk" onchange="renderWashSales()" style="width:100px;">
           <option value="all">All</option>
           <option value="HIGH">HIGH</option>
           <option value="MEDIUM">MEDIUM</option>
@@ -1119,7 +1085,7 @@
         </select>
       </div>
       <div>
-        <label>Instrument</label>
+        <label for="wsInstrument">Instrument</label>
         <select id="wsInstrument" onchange="renderWashSales()">
           <option value="all">All</option>
           <option value="option">Options</option>
@@ -1127,15 +1093,15 @@
         </select>
       </div>
       <div class="rpt-actions">
-        <button class="btn btn-sm" onclick="wsQuickRange('ytd')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">YTD</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q1')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q1</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q2')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q2</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q3')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q3</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q4')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q4</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('all')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">All Time</button>
+        <button class="btn btn-sm" onclick="wsQuickRange('ytd')">YTD</button>
+        <button class="btn btn-sm" onclick="wsQuickRange('q1')" >Q1</button>
+        <button class="btn btn-sm" onclick="wsQuickRange('q2')" >Q2</button>
+        <button class="btn btn-sm" onclick="wsQuickRange('q3')" >Q3</button>
+        <button class="btn btn-sm" onclick="wsQuickRange('q4')" >Q4</button>
+        <button class="btn btn-sm" onclick="wsQuickRange('all')">All Time</button>
         <span style="width:1px;height:22px;background:var(--border);display:inline-block;margin:0 4px"></span>
-        <button class="btn btn-sm" onclick="wsExportCSV()"  style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; CSV</button>
-        <button class="btn btn-sm" onclick="wsExportXLSX()" style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; XLSX</button>
+        <button class="btn btn-sm" onclick="wsExportCSV()" >CSV</button>
+        <button class="btn btn-sm" onclick="wsExportXLSX()">XLSX</button>
       </div>
     </div>
 
@@ -1206,40 +1172,40 @@
 
     <div class="rpt-filter-bar">
       <div>
-        <label>Tax Year</label>
-        <select id="advTaxYear" onchange="advRenderAll()" style="width:100px">
+        <label for="advTaxYear">Tax Year</label>
+        <select id="advTaxYear" onchange="advRenderAll()" style="width:100px;">
           <option value="">All years</option>
         </select>
       </div>
       <div>
-        <label>Date From</label>
+        <label for="advDateFrom">Date From</label>
         <input type="date" id="advDateFrom" onchange="advRenderAll()">
       </div>
       <div>
-        <label>Date To</label>
+        <label for="advDateTo">Date To</label>
         <input type="date" id="advDateTo" onchange="advRenderAll()">
       </div>
       <div>
-        <label>Match Mode</label>
+        <label for="advMode">Match Mode</label>
         <select id="advMode" onchange="advRenderAll()">
           <option value="strict">Strict (exact option symbol)</option>
           <option value="broad">Broad (underlying + option type)</option>
         </select>
       </div>
       <div>
-        <label>Window Side</label>
+        <label for="advWindow">Window Side</label>
         <select id="advWindow" onchange="advRenderAll()">
           <option value="both">Before and after loss</option>
           <option value="after">After loss only</option>
         </select>
       </div>
       <div>
-        <label>Symbol</label>
-        <input type="text" id="advSymbol" placeholder="e.g. SPY" oninput="advRenderAll()" style="width:110px">
+        <label for="advSymbol">Symbol</label>
+        <input type="text" id="advSymbol" placeholder="e.g. SPY" oninput="advRenderAll()" style="width:110px;">
       </div>
       <div>
-        <label>Risk</label>
-        <select id="advRisk" onchange="advRenderAll()" style="width:100px">
+        <label for="advRisk">Risk</label>
+        <select id="advRisk" onchange="advRenderAll()" style="width:100px;">
           <option value="">All</option>
           <option value="HIGH">HIGH</option>
           <option value="MEDIUM">MEDIUM</option>
@@ -1247,8 +1213,8 @@
         </select>
       </div>
       <div class="rpt-actions">
-        <button class="btn btn-sm" onclick="advExportMatchLedgerCSV()" style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; Match Ledger CSV</button>
-        <button class="btn btn-sm" onclick="advExportForm8949CSV()"    style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; Form 8949 CSV</button>
+        <button class="btn btn-sm" onclick="advExportMatchLedgerCSV()">Match Ledger CSV</button>
+        <button class="btn btn-sm" onclick="advExportForm8949CSV()"   >Form 8949 CSV</button>
       </div>
     </div>
 
@@ -1335,12 +1301,12 @@
 
           <!-- Local file row -->
           <div>
-            <div style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;">Local File</div>
+            <div style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--text2);margin-bottom:8px;">Local File</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="btn btn-primary btn-sm" id="btnOpenFile" onclick="openDataFile()" title="Open an existing TGCapital .json data file">📂 Open File</button>
-              <button class="btn btn-sm" id="btnSaveFile2" onclick="saveDataFile()" style="background:var(--green-dim);color:var(--green);border:1px solid var(--green);" title="Save all trade data to disk">💾 Save / Save As…</button>
-              <button class="btn btn-sm" id="btnLocalDiskMode" onclick="toggleLocalDiskMode()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="When ON, local disk is preferred and Google Drive sync is disabled">Local Disk: OFF</button>
-              <button class="btn btn-sm" onclick="exportJSON()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download data as JSON (browser fallback)">⬇ Export JSON</button>
+              <button class="btn btn-primary btn-sm" id="btnOpenFile" onclick="openDataFile()" title="Open an existing TGCapital .json data file">Open File</button>
+              <button class="btn btn-sm" id="btnSaveFile2" onclick="saveDataFile()" title="Save all trade data to disk">Save / Save As…</button>
+              <button class="btn btn-sm" id="btnLocalDiskMode" onclick="toggleLocalDiskMode()" title="When ON, local disk is preferred and Google Drive sync is disabled">Local Disk: OFF</button>
+              <button class="btn btn-sm" onclick="exportJSON()" title="Download data as JSON (browser fallback)">Export JSON</button>
             </div>
           </div>
 
@@ -1348,13 +1314,13 @@
 
           <!-- Drive row -->
           <div>
-            <div style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;">Google Drive</div>
+            <div style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--text2);margin-bottom:8px;">Google Drive</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="btn btn-sm" id="btnDriveConnect" onclick="connectGoogleDrive()" style="background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent);" title="Sign in and link your Google Drive appDataFolder">☁ Connect Drive</button>
-              <button class="btn btn-sm" id="btnDriveAuto" onclick="toggleAutoDriveConnect()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Auto-connect to Drive on startup">Auto-connect: ON</button>
-              <button class="btn btn-sm" id="btnDriveSave" onclick="syncToGoogleDrive('manual')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Upload current data to Drive now">☁↑ Push to Drive</button>
-              <button class="btn btn-sm" id="btnDriveSync" onclick="syncFromGoogleDrive()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Download latest data from Drive">☁↓ Pull from Drive</button>
-              <button class="btn btn-sm" id="btnDriveHistory" onclick="showDriveHistory()" style="background:var(--bg3);color:var(--amber);border:1px solid var(--amber);" title="Browse and restore previous Drive saves">☁↺ Version History</button>
+              <button class="btn btn-sm" id="btnDriveConnect" onclick="connectGoogleDrive()" title="Sign in and link your Google Drive appDataFolder">Connect Drive</button>
+              <button class="btn btn-sm" id="btnDriveAuto" onclick="toggleAutoDriveConnect()" title="Auto-connect to Drive on startup">Auto-connect: ON</button>
+              <button class="btn btn-sm" id="btnDriveSave" onclick="syncToGoogleDrive('manual')" title="Upload current data to Drive now">Push to Drive</button>
+              <button class="btn btn-sm" id="btnDriveSync" onclick="syncFromGoogleDrive()" title="Download latest data from Drive">Pull from Drive</button>
+              <button class="btn btn-sm" id="btnDriveHistory" onclick="showDriveHistory()" title="Browse and restore previous Drive saves">Version History</button>
             </div>
           </div>
 
@@ -1362,10 +1328,10 @@
 
           <!-- Config row -->
           <div>
-            <div style="font-size:10px;font-family:var(--mono);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;">App Config</div>
+            <div style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--text2);margin-bottom:8px;">App Config</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="btn btn-sm" id="btnCfgOpen" onclick="openLocalConfigFile()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Load app configuration from local disk">⚙ Load Config</button>
-              <button class="btn btn-sm" id="btnCfgSave" onclick="saveLocalConfigFile()" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border);" title="Save app configuration to local disk">⚙ Save Config</button>
+              <button class="btn btn-sm" id="btnCfgOpen" onclick="openLocalConfigFile()" title="Load app configuration from local disk">Load Config</button>
+              <button class="btn btn-sm" id="btnCfgSave" onclick="saveLocalConfigFile()" title="Save app configuration to local disk">Save Config</button>
             </div>
           </div>
 
@@ -1402,8 +1368,8 @@
             <h4>Download a backup</h4>
             <p>One JSON file with every transaction, journal entry (notes, strategy tags, screenshots) and import batch. Keep a copy somewhere outside this browser.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" type="button" onclick="downloadBackup()">⬇ Backup (.json)</button>
-              <button class="btn btn-sm btn-ghost" type="button" onclick="downloadLedgerCSV()" title="Flat CSV of all transactions, for spreadsheets">⬇ Ledger (.csv)</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="downloadBackup()">Backup (.json)</button>
+              <button class="btn btn-sm btn-ghost" type="button" onclick="downloadLedgerCSV()" title="Flat CSV of all transactions, for spreadsheets">Ledger (.csv)</button>
             </div>
             <div class="field-hint" id="backupStatus" aria-live="polite"></div>
           </div>
@@ -1411,8 +1377,8 @@
             <h4>Restore from a backup</h4>
             <p>Pick a backup file to preview what it contains. You choose <strong>Merge</strong> (adds what’s missing, keeps the newest notes) or <strong>Replace</strong>. A snapshot is taken first.</p>
             <div>
-              <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none" onchange="onBackupFileChosen(event)">
-              <button class="btn btn-sm btn-ghost" type="button" onclick="document.getElementById('backupFileInput').click()">⬆ Choose backup file…</button>
+              <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" onchange="onBackupFileChosen(event)">
+              <button class="btn btn-sm btn-ghost" type="button" onclick="document.getElementById('backupFileInput').click()">Choose backup file…</button>
             </div>
           </div>
         </div>
@@ -1422,12 +1388,12 @@
       <div class="section-title">Import Schwab CSV / JSON</div>
       <div class="card">
         <div style="padding:20px;">
-          <div class="import-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+          <div class="import-zone" id="dropZone" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="document.getElementById('fileInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
             <div class="import-zone-icon">⬆</div>
             <div class="import-zone-title">Drop Schwab export here</div>
             <div class="import-zone-sub">Supports CSV and JSON exports from Schwab account history<br>Duplicate transactions are automatically ignored</div>
           </div>
-          <input type="file" id="fileInput" accept=".csv,.json" style="display:none" onchange="handleFileSelect(event)" multiple>
+          <input type="file" id="fileInput" accept=".csv,.json" style="display:none;" onchange="handleFileSelect(event)" multiple>
           <div id="importLog" class="import-log" style="display:none"></div>
         </div>
       </div>
@@ -1443,8 +1409,8 @@
         </table></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-danger btn-sm" onclick="clearAllData()">🗑 Clear All Data</button>
-        <button class="btn btn-sm" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);" onclick="debugExportDB()">Debug: Export DB</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllData()">Clear All Data</button>
+        <button class="btn btn-sm" onclick="debugExportDB()">Debug: Export DB</button>
       </div>
     </div>
 
@@ -1456,29 +1422,29 @@
   <div class="section-title">Raw Transaction Ledger</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Import Batch</label>
-      <select id="auditBatchFilter" onchange="renderAudit()" style="width:180px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);">
+      <label for="auditBatchFilter">Import Batch</label>
+      <select id="auditBatchFilter" onchange="renderAudit()" style="width:180px;">
         <option value="">All Batches</option>
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">From Date</label>
-      <input type="date" id="auditDateStart" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderAudit()">
+      <label for="auditDateStart">From Date</label>
+      <input type="date" id="auditDateStart" style="width:130px;" oninput="renderAudit()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">To Date</label>
-      <input type="date" id="auditDateEnd" style="width:130px;padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderAudit()">
+      <label for="auditDateEnd">To Date</label>
+      <input type="date" id="auditDateEnd" style="width:130px;" oninput="renderAudit()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px;">
-      <label style="font-size:10px;color:var(--text2);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">Search</label>
-      <input type="text" id="auditSearch" placeholder="Search symbol, action..." style="padding:5px 6px;font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text0);" oninput="renderAudit()">
+      <label for="auditSearch">Search</label>
+      <input type="text" id="auditSearch" placeholder="Search symbol, action..." oninput="renderAudit()">
     </div>
-    <button class="btn btn-sm" id="auditDeleteBtn" onclick="deleteSelectedBatch()" style="align-self:flex-end;background:var(--red);color:var(--c-page);border:none;display:none;">Delete Batch</button>
+    <button class="btn btn-danger btn-sm" id="auditDeleteBtn" onclick="deleteSelectedBatch()" style="display:none;">Delete Batch</button>
   </div>
 
   <div class="card" id="unmatchedCard" style="margin-bottom:16px;display:none;">
     <div class="card-header">
-      <span class="card-title">⚠ Unmatched Closes — Gaps in the Ledger</span>
+      <span class="card-title">⚠ Closing trades with no opening trade</span>
       <span id="unmatchedCount" style="font-family:var(--mono);font-size:12px;color:var(--text2)"></span>
     </div>
     <div style="padding:10px 16px;font-size:12px;color:var(--text2);line-height:1.6;border-bottom:1px solid var(--border);">
@@ -1542,48 +1508,7 @@
       </tr></thead>
       <tbody><tr class="empty-row"><td colspan="9">No records.</td></tr></tbody>
     </table></div>
-  </div>
-</div>
-
-<!-- ===== FIELD MATRIX ===== -->
-<div class="view" id="view-fields">
-  <div class="section-title">Data Model Coverage</div>
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title">Trade Field Support Matrix</span>
-      <span style="font-family:var(--mono);font-size:12px;color:var(--text2)">Current dashboard coverage</span>
-    </div>
-    <div class="tbl-wrap"><table>
-      <thead><tr>
-        <th>Field</th>
-        <th>Support</th>
-        <th>Where it comes from</th>
-        <th>Notes</th>
-      </tr></thead>
-      <tbody>
-        <tr><td>Trade ID</td><td><span class="badge badge-open">Yes</span></td><td>Internal id generated from normalized transaction data</td><td>Used for de-dupe and record identity</td></tr>
-        <tr><td>Open Date</td><td><span class="badge badge-open">Yes</span></td><td>Open leg / matched lot date</td><td>Shown in closed positions and open positions</td></tr>
-        <tr><td>Close Date</td><td><span class="badge badge-open">Yes</span></td><td>Closing transaction date</td><td>Used for performance buckets and closed trade tables</td></tr>
-        <tr><td>Tax Year</td><td><span class="badge badge-assigned">Derived</span></td><td>Can be derived from date / closeDate</td><td>Not stored as a separate field</td></tr>
-        <tr><td>Symbol</td><td><span class="badge badge-open">Yes</span></td><td>Normalized Schwab symbol</td><td>Used throughout the app</td></tr>
-        <tr><td>Asset Type</td><td><span class="badge badge-assigned">Partial</span></td><td>Classified as stock / option / ETF</td><td>Futures are not supported</td></tr>
-        <tr><td>Strategy</td><td><span class="badge badge-closed">No</span></td><td>Not stored as a structured field</td><td>CSP / wheel / covered call / swing / scalp are not classified</td></tr>
-        <tr><td>Side</td><td><span class="badge badge-open">Yes</span></td><td>Schwab action text</td><td>Buy / Sell / STO / BTC / BTO / STC are represented by actions</td></tr>
-        <tr><td>Quantity</td><td><span class="badge badge-open">Yes</span></td><td>Normalized quantity on each transaction</td><td>Contracts or shares depending on instrument</td></tr>
-        <tr><td>Open Price</td><td><span class="badge badge-open">Yes</span></td><td>Open leg / matched lot price</td><td>Displayed in positions and closed positions</td></tr>
-        <tr><td>Close Price</td><td><span class="badge badge-open">Yes</span></td><td>Close leg price</td><td>Displayed in positions and closed positions</td></tr>
-        <tr><td>Gross Proceeds</td><td><span class="badge badge-open">Yes</span></td><td>Broker amount / proceeds</td><td>Shown in tables and P&amp;L breakdowns</td></tr>
-        <tr><td>Cost Basis</td><td><span class="badge badge-open">Yes</span></td><td>Matched lot cost / open credit</td><td>Derived from transaction matching</td></tr>
-        <tr><td>Net P/L</td><td><span class="badge badge-open">Yes</span></td><td>Calculated realized P&amp;L</td><td>Used in closed trade summaries and performance</td></tr>
-        <tr><td>Fees</td><td><span class="badge badge-open">Yes</span></td><td>Schwab fees / commissions</td><td>Tracked separately and displayed in tables</td></tr>
-        <tr><td>Notional Dollar Volume</td><td><span class="badge badge-assigned">Derived</span></td><td>Can be computed from price × quantity</td><td>Not currently shown as a dedicated field</td></tr>
-        <tr><td>Days Held</td><td><span class="badge badge-assigned">Derived</span></td><td>Open date to close date difference</td><td>Not currently shown as a dedicated field</td></tr>
-        <tr><td>Intraday Flag</td><td><span class="badge badge-closed">No</span></td><td>Would require same-day open/close logic</td><td>Not currently tracked</td></tr>
-        <tr><td>Short-Term Flag</td><td><span class="badge badge-closed">No</span></td><td>Would require holding-period logic</td><td>Not currently tracked</td></tr>
-        <tr><td>Daily-Move Income Flag</td><td><span class="badge badge-closed">No</span></td><td>No dedicated strategy tagging</td><td>Could be added manually later</td></tr>
-        <tr><td>Notes</td><td><span class="badge badge-assigned">Partial</span></td><td>Transaction description text</td><td>Freeform description exists, but no dedicated notes field</td></tr>
-      </tbody>
-    </table></div>
+    <div id="auditPager"></div>
   </div>
 </div>
 
@@ -1602,25 +1527,25 @@
   <!-- Filter bar (hidden on print) -->
   <div class="rpt-filter-bar rpt-no-print">
     <div>
-      <label>Year</label>
-      <select id="rptYear" onchange="rptPickYear()" style="width:86px">
+      <label for="rptYear">Year</label>
+      <select id="rptYear" onchange="rptPickYear()" style="width:86px;">
         <option value="">— All —</option>
       </select>
     </div>
     <div>
-      <label>Date From</label>
+      <label for="rptDateFrom">Date From</label>
       <input type="date" id="rptDateFrom" onchange="rptClearYear(); renderReports()">
     </div>
     <div>
-      <label>Date To</label>
+      <label for="rptDateTo">Date To</label>
       <input type="date" id="rptDateTo" onchange="rptClearYear(); renderReports()">
     </div>
     <div>
-      <label>Ticker</label>
-      <input type="text" id="rptTicker" placeholder="e.g. SPY, PLTR" oninput="renderReports()" style="width:120px">
+      <label for="rptTicker">Ticker</label>
+      <input type="text" id="rptTicker" placeholder="e.g. SPY, PLTR" oninput="renderReports()" style="width:120px;">
     </div>
     <div>
-      <label>Instrument</label>
+      <label for="rptInstrument">Instrument</label>
       <select id="rptInstrument" onchange="renderReports()">
         <option value="all">All</option>
         <option value="option">Options</option>
@@ -1628,7 +1553,7 @@
       </select>
     </div>
     <div>
-      <label>Close Type</label>
+      <label for="rptCloseType">Close Type</label>
       <select id="rptCloseType" onchange="renderReports()">
         <option value="all">All</option>
         <option value="closed">Buy to Close</option>
@@ -1638,7 +1563,7 @@
       </select>
     </div>
     <div>
-      <label>Result</label>
+      <label for="rptResult">Result</label>
       <select id="rptResult" onchange="renderReports()">
         <option value="all">All</option>
         <option value="wins">Wins</option>
@@ -1646,18 +1571,18 @@
       </select>
     </div>
     <div class="rpt-actions">
-      <button class="btn btn-sm" onclick="rptQuickRange('ytd')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">YTD</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q1')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q1</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q2')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q2</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q3')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q3</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q4')"  style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">Q4</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('all')" style="background:var(--bg3);color:var(--text1);border:1px solid var(--border)">All Time</button>
+      <button class="btn btn-sm" onclick="rptQuickRange('ytd')">YTD</button>
+      <button class="btn btn-sm" onclick="rptQuickRange('q1')" >Q1</button>
+      <button class="btn btn-sm" onclick="rptQuickRange('q2')" >Q2</button>
+      <button class="btn btn-sm" onclick="rptQuickRange('q3')" >Q3</button>
+      <button class="btn btn-sm" onclick="rptQuickRange('q4')" >Q4</button>
+      <button class="btn btn-sm" onclick="rptQuickRange('all')">All Time</button>
       <span style="width:1px;height:22px;background:var(--border);display:inline-block;margin:0 4px"></span>
-      <button class="btn btn-sm" onclick="rptExportDetailCSV()"   style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; Detail CSV</button>
-      <button class="btn btn-sm" onclick="rptExportDetailXLSX()"  style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; Detail XLSX</button>
-      <button class="btn btn-sm" onclick="rptExportSummaryCSV()"  style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; Summary CSV</button>
-      <button class="btn btn-sm" onclick="rptExportSummaryXLSX()" style="background:var(--green-dim);color:var(--green);border:1px solid var(--green)">&#8659; Summary XLSX</button>
-      <button class="btn btn-sm" onclick="window.print()" style="background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent)">&#9112; Print</button>
+      <button class="btn btn-sm" onclick="rptExportDetailCSV()"  >Detail CSV</button>
+      <button class="btn btn-sm" onclick="rptExportDetailXLSX()" >Detail XLSX</button>
+      <button class="btn btn-sm" onclick="rptExportSummaryCSV()" >Summary CSV</button>
+      <button class="btn btn-sm" onclick="rptExportSummaryXLSX()">Summary XLSX</button>
+      <button class="btn btn-sm" onclick="window.print()">Print</button>
     </div>
   </div>
 
@@ -1693,7 +1618,7 @@
           </tr></thead>
           <tbody></tbody>
           <tfoot><tr id="rptDetailFoot">
-            <td colspan="9" class="r" style="font-size:10px;color:var(--text2)">TOTALS</td>
+            <td colspan="9" class="r" style="font-size:11px;color:var(--text2)">TOTALS</td>
             <td class="r" id="rptFootPremium"></td>
             <td></td>
             <td class="r" id="rptFootClose"></td>
@@ -1759,7 +1684,7 @@
           </tr></thead>
           <tbody></tbody>
           <tfoot><tr>
-            <td colspan="4" class="r" style="font-size:10px;color:var(--text2)">TOTAL INCOME</td>
+            <td colspan="4" class="r" style="font-size:11px;color:var(--text2)">TOTAL INCOME</td>
             <td class="r" id="rptIncomeTotal"></td>
           </tr></tfoot>
         </table>
@@ -1796,23 +1721,23 @@
 </div><!-- /content -->
 
 <!-- ═══════════ MOBILE BOTTOM NAV ═══════════ -->
-<nav class="bottom-nav">
-  <button class="nav-btn active" onclick="showView('dashboard')"><span class="nav-ico">▦</span>Dash</button>
-  <button class="nav-btn" onclick="showView('performance')"><span class="nav-ico">▲</span>Perf</button>
-  <button class="nav-btn" onclick="showView('trades')"><span class="nav-ico">≣</span>Trades</button>
-  <button class="nav-btn" onclick="showView('journal')"><span class="nav-ico">✎</span>Journal</button>
-  <button class="nav-btn" onclick="showView('import')"><span class="nav-ico">⬆</span>Import</button>
-  <button class="nav-btn" id="moreBtn" onclick="toggleMoreMenu()"><span class="nav-ico">☰</span>More</button>
+<nav class="bottom-nav" aria-label="Main">
+  <button class="nav-btn active" onclick="showView('dashboard')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-dashboard"/></svg></span>Dash</button>
+  <button class="nav-btn" onclick="showView('performance')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-performance"/></svg></span>Perf</button>
+  <button class="nav-btn" onclick="showView('trades')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-trades"/></svg></span>Trades</button>
+  <button class="nav-btn" onclick="showView('journal')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal"/></svg></span>Journal</button>
+  <button class="nav-btn" onclick="showView('import')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg></span>Import</button>
+  <button class="nav-btn" id="moreBtn" onclick="toggleMoreMenu()"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></span>More</button>
 </nav>
 <div class="more-sheet" id="moreSheet" onclick="toggleMoreMenu(false)">
-  <button class="nav-btn" onclick="showView('analytics')"><span class="nav-ico">◈</span>Analytics</button>
-  <button class="nav-btn" onclick="showView('positions')"><span class="nav-ico">◫</span>Open Positions</button>
-  <button class="nav-btn" onclick="showView('closed')"><span class="nav-ico">▤</span>Closed Trades</button>
-  <button class="nav-btn" onclick="showView('reports')"><span class="nav-ico">▣</span>Reports</button>
-  <button class="nav-btn" onclick="showView('washsales')"><span class="nav-ico">⚠</span>Wash Sales</button>
-  <button class="nav-btn" onclick="showView('journal-report')"><span class="nav-ico">❏</span>Journal Report</button>
-  <button class="nav-btn" onclick="showView('audit')"><span class="nav-ico">⌖</span>Audit Trail</button>
-  <button class="nav-btn" onclick="showView('fields')"><span class="nav-ico">⊞</span>Field Matrix</button>
+  <button class="nav-btn" onclick="showView('insights')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-insights"/></svg></span>Insights</button>
+  <button class="nav-btn" onclick="showView('analytics')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-analytics"/></svg></span>Analytics</button>
+  <button class="nav-btn" onclick="showView('positions')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-positions"/></svg></span>Open Positions</button>
+  <button class="nav-btn" onclick="showView('closed')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-closed"/></svg></span>Closed Trades</button>
+  <button class="nav-btn" onclick="showView('reports')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg></span>Reports</button>
+  <button class="nav-btn" onclick="showView('washsales')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-washsales"/></svg></span>Wash Sales</button>
+  <button class="nav-btn" onclick="showView('journal-report')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-journal-report"/></svg></span>Journal Report</button>
+  <button class="nav-btn" onclick="showView('audit')"><span class="nav-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-audit"/></svg></span>Audit Trail</button>
 </div>
 
 </div><!-- /app -->
@@ -1856,11 +1781,11 @@
       <div id="restoreBody"></div>
       <fieldset id="restoreModes" style="border:none;margin-top:16px;display:flex;flex-direction:column;gap:8px;">
         <legend class="field-label" style="margin-bottom:6px">How should it be applied?</legend>
-        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer"><input type="radio" name="restoreMode" id="restoreModeMerge" checked onchange="onRestoreModeChange()"><span><strong>Merge</strong> — add transactions and journal entries I don’t have; on conflicts keep the newest note. Nothing is deleted.</span></label>
-        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer"><input type="radio" name="restoreMode" id="restoreModeReplace" onchange="onRestoreModeChange()"><span><strong>Replace</strong> — discard what’s loaded now and use exactly this backup.</span></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="radio" name="restoreMode" id="restoreModeMerge" checked onchange="onRestoreModeChange()"><span><strong>Merge</strong> — add transactions and journal entries I don’t have; on conflicts keep the newest note. Nothing is deleted.</span></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="radio" name="restoreMode" id="restoreModeReplace" onchange="onRestoreModeChange()"><span><strong>Replace</strong> — discard what’s loaded now and use exactly this backup.</span></label>
         <div id="restoreReplaceWarn" hidden class="notice" style="margin:4px 0 0">
           This replaces everything currently loaded.
-          <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="restoreSafetyFile" checked> Download my current data first (recommended)</label>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:6px;cursor:pointer;"><input type="checkbox" id="restoreSafetyFile" checked> Download my current data first (recommended)</label>
         </div>
       </fieldset>
     </div>
@@ -1872,8 +1797,8 @@
 <div id="backupModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;">
   <div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;width:min(560px,92vw);max-height:80vh;overflow:hidden;display:flex;flex-direction:column;">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);">
-      <span style="font-weight:700;font-size:13px;letter-spacing:0.05em;text-transform:uppercase;color:var(--text1);">Backup History</span>
-      <button onclick="closeBackupModal()" style="background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;line-height:1;">✕</button>
+      <span style="font-weight:700;font-size:13px;color:var(--text1);">Version History</span>
+      <button onclick="closeBackupModal()" aria-label="Close" style="cursor:pointer;line-height:1;">✕</button>
     </div>
     <div id="backupModalBody" style="padding:16px;overflow-y:auto;flex:1;"></div>
   </div>
@@ -1882,8 +1807,6 @@
 <!-- ═══════════ SCRIPTS ═══════════ -->
 <!-- Third-party libraries -->
 <script src="vendor/chart.umd.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://apis.google.com/js/api.js" async defer></script>
 
 <!-- Theme (applies persisted dark/light immediately) -->
 <script src="js/theme.js"></script>
@@ -1892,7 +1815,7 @@
 <!-- SheetJS for Excel export (only third-party script left besides Google sign-in; it is a static
      library fetch and sends none of your data. To self-host it, drop xlsx.full.min.js in /vendor
      and change this src.) -->
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
 
 <!-- Core modules -->
 <script src="js/storage.js"></script>
@@ -1922,7 +1845,6 @@
 <script src="js/insights.js"></script>
 
 <!-- Global filter (applies date range across all views) -->
-<script src="js/global-filter.js"></script>
 
 <!-- Initial file-status message -->
 <script>
@@ -1946,7 +1868,7 @@ if (FS_SUPPORTED) {
 <script src="js/main.js"></script>
 
 <!-- Fixed bottom status bar -->
-<div class="status-bar" id="fsStatus"></div>
+<div class="status-bar" id="fsStatus" role="status" aria-live="polite"></div>
 
 <div id="trScrim" class="tr-scrim" onclick="closeTradeReport()"></div>
 <aside id="trDrawer" class="tr-drawer" role="dialog" aria-modal="true" aria-label="Trade report" aria-hidden="true">

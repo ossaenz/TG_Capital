@@ -44,7 +44,7 @@ function toggleTheme() {
 }
 
 // Apply persisted theme immediately (before paint where possible).
-// Default to light (deep-teal main colour) when no preference has been saved.
+// Default to light when no preference has been saved.
 applyTheme(getStoredTheme() ?? 'light');
 
 // Keep label in sync once DOM is ready.

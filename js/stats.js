@@ -143,3 +143,20 @@ function dailyPnlMap(trades) {
   }
   return m;
 }
+
+/** Short options still ahead, one row per expiration: [{expiry, cash, shares, contracts:[{label, cash}]}]
+ *  cash = strike × 100 × contracts for puts (needed if assigned); shares = stock owed if calls are assigned. */
+function expiryLadder(openPositions, today) {
+  const rows = new Map();
+  for (const p of openPositions) {
+    if (p.instrument !== 'option' || p.direction !== 'short' || !p.expiry || p.expiry < today) continue;
+    const row = rows.get(p.expiry) || rows.set(p.expiry, { expiry: p.expiry, cash: 0, shares: 0, contracts: [] }).get(p.expiry);
+    const label = `${p.underlying} $${p.strike} ${p.optionType}`, cash = p.optionType === 'put' ? p.strike * p.qty * 100 : 0;
+    row.cash += cash;
+    if (p.optionType === 'call') row.shares += p.qty * 100;
+    const same = row.contracts.find(c => c.label === label);
+    if (same) { same.cash += cash; same.qty += p.qty; } else row.contracts.push({ label, cash, qty: p.qty });
+  }
+  for (const r of rows.values()) r.contracts.sort((a, b) => b.cash - a.cash);
+  return [...rows.values()].sort((a, b) => a.expiry.localeCompare(b.expiry));
+}

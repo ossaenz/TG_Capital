@@ -153,17 +153,9 @@ function confirmRestore() {
     if (replace) {
       db = sanitizeDB(incoming);
     } else {
-      const merged = mergeDatabases(db, incoming);
-      // mergeDatabases lets the incoming side win journal conflicts; keep whichever note is NEWER instead.
-      const best = new Map();
-      for (const e of [...db.journalEntries, ...incoming.journalEntries]) {
-        const prev = best.get(e.id);
-        if (!prev || (e.updatedAt || '') >= (prev.updatedAt || '')) best.set(e.id, e);
-      }
-      merged.journalEntries = [...best.values()];
-      db = merged;
+      db = mergeDatabases(db, incoming);
     }
-    saveDB(db);
+    saveDB(db, { replace });
     refreshAll();
     closeModal('restoreModal');
     _pendingRestore = null;

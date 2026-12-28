@@ -2,15 +2,27 @@
 // POSITION ENGINE  — full open-leg preservation + fee attribution
 // ════════════════════════════════════════════════════════
 
+/** TD Ameritrade logged expiries and assignments as "Journaled Shares … REMOVAL OF OPTION DUE TO …",
+ *  dated the next business day. Read them as the event they are, on the day it happened. */
+function readTdaRemoval(t, all) {
+  const why = t.action === 'Journaled Shares' && t.instrument === 'option' && /REMOVAL OF OPTION DUE TO (EXPIRATION|ASSIGNMENT)/.exec(t.description || '');
+  if (!why) return t;
+  const lastDay = t.expiry && t.expiry < t.date ? t.expiry : t.date;
+  if (why[1] === 'EXPIRATION') return { ...t, action: 'Expired', date: lastDay };
+  const stock = all.find(s => s.action === (t.optionType === 'put' ? 'Buy' : 'Sell') && s.symbol === t.underlying &&
+    (s.rawDate || '').slice(0, 10) === t.rawDate.slice(0, 10) && Math.abs((s.price || 0) - t.strike) < 0.01);
+  return { ...t, action: 'Assigned', date: stock ? stock.date : lastDay };
+}
+
 function buildPositions() {
   // Opens must always sort before closes on the same date
   const ACTION_ORDER = {
     'Reverse Split': -1, 'Mandatory Reorg Exc': -1,   // corporate actions apply before the day's trades
-    'Sell to Open': 0, 'Buy to Open': 0, 'Buy': 0,
+    'Sell to Open': 0, 'Buy to Open': 0, 'Buy': 0, 'Reinvest Shares': 0,
     'Buy to Close': 1, 'Sell to Close': 1, 'Expired': 1, 'Assigned': 1, 'Exercised': 1,
     'Sell': 1.5,   // after Assigned/Exercised so a called-away call can hand its premium to the sale
   };
-  const sorted = [...db.transactions].sort((a, b) => {
+  const sorted = db.transactions.map(t => readTdaRemoval(t, db.transactions)).sort((a, b) => {
     const dateA = a.date || a.rawDate, dateB = b.date || b.rawDate;
     const dateCmp = dateA.localeCompare(dateB);
     if (dateCmp !== 0) return dateCmp;
@@ -28,7 +40,8 @@ function buildPositions() {
   // Corporate actions seen in the ledger: handled ones are applied, the rest are listed
   // (Audit tab) so lots they affect can be corrected with an opening position.
   const corporateEvents = [];
-  const IGNORED_EVENTS = new Set(['Security Transfer', 'Final Stock Liquid', 'Other', 'Expired Rights', 'Dist Rights Trans', 'Cash In Lieu']);
+  const IGNORED_EVENTS = new Set(['Security Transfer', 'Final Stock Liquid', 'Other', 'Expired Rights', 'Dist Rights Trans', 'Cash In Lieu',
+    'Stock Split', 'Spin-off', 'Sell Short']);   // not applied to lots — listed for review instead of silently ignored
   // Called-away call premium belongs in the stock sale's proceeds (same treatment as puts).
   const claimedSells = new Map();  // stock Sell txn.id → premium handed over
   const landedSells = new Set();   // claimed sales that really matched shares
@@ -46,19 +59,45 @@ function buildPositions() {
     return sell.id;
   }
 
-  function recordUnmatched(t, reason) {
+  // Take up to `wanted` contracts off a lot queue, oldest first. Each lot's amount and fees shrink
+  // with its quantity, so a lot closed in several pieces hands out its premium exactly once.
+  function takeOptionLots(lots, wanted) {
+    let remaining = wanted, openCredit = 0, openFeesAlloc = 0, openDateFirst = null, priceWtd = 0, matchedTotal = 0;
+    while (remaining > 0 && lots.length > 0) {
+      const lot = lots[0];
+      const matched = Math.min(lot.qty, remaining);
+      if (!(matched > 0)) { lots.shift(); continue; }
+      const amount = lot.openAmount * matched / lot.qty, fees = lot.openFees * matched / lot.qty;
+      openCredit += amount; openFeesAlloc += fees;
+      priceWtd += lot.openPrice * matched;
+      matchedTotal += matched;
+      if (!openDateFirst) openDateFirst = lot.txn.date;
+      lot.openAmount -= amount; lot.openFees -= fees; lot.qty -= matched;
+      remaining -= matched;
+      if (lot.qty <= 0) lots.shift();
+    }
+    return { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice: matchedTotal > 0 ? priceWtd / matchedTotal : 0, matchedTotal };
+  }
+
+  function recordUnmatched(t, reason, qty = Math.abs(t.quantity || 0)) {
+    const share = t.quantity ? qty / Math.abs(t.quantity) : 1;   // part of the row that had no opening leg
     unmatchedCloses.push({
       symbol: t.symbol, underlying: t.underlying || t.symbol,
       instrument: t.instrument, optionType: t.optionType,
       strike: t.strike, expiry: t.expiry,
-      date: t.date, action: t.action, qty: Math.abs(t.quantity || 0),
-      amount: t.amount || 0, fees: t.fees || 0,
+      date: t.date, action: t.action, qty,
+      amount: (t.amount || 0) * share, fees: (t.fees || 0) * share,
       reason, txn: t,
     });
   }
 
-  for (const t of sorted) {
+  for (let t of sorted) {
     const isOption = t.instrument === 'option';
+    // Contracts get renamed after a split (TSLY → TSLY1) or bankruptcy (VTNR → VTNRQ). Close the lot under its original name.
+    if (isOption && ['Buy to Close', 'Sell to Close', 'Expired', 'Assigned'].includes(t.action) && !openLots[t.symbol]?.length) {
+      const original = t.symbol.replace(/^([A-Z.]+?)[\dQ](?= )/, '$1');
+      if (openLots[original]?.length) t = { ...t, symbol: original, underlying: stockLots[t.underlying]?.length ? t.underlying : original.split(' ')[0] };
+    }
 
     // ── CORPORATE ACTIONS ─────────────────────────────────
     if (t.action === 'Reverse Split') {
@@ -114,32 +153,19 @@ function buildPositions() {
     else if (['Buy to Close', 'Sell to Close'].includes(t.action) && isOption) {
       const k = t.symbol;
       const lots = openLots[k] || [];
-      let remaining = Math.abs(t.quantity || 0);
-      let openCredit = 0, openFeesAlloc = 0, openDateFirst = null, openPriceWtd = 0, matchedTotal = 0;
-
-      while (remaining > 0 && lots.length > 0) {
-        const lot     = lots[0];
-        const matched = Math.min(lot.qty, remaining);
-        const frac    = matched / lot.qty;
-        openCredit   += (lot.openAmount / lot.qty) * matched;
-        openFeesAlloc+= lot.openFees * frac;
-        openPriceWtd += lot.openPrice * matched;
-        matchedTotal += matched;
-        if (!openDateFirst) openDateFirst = lot.txn.date;
-        lot.qty      -= matched;
-        lot.openFees -= lot.openFees * frac;
-        remaining    -= matched;
-        if (lot.qty <= 0) lots.shift();
-      }
+      const wanted = Math.abs(t.quantity || 0);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this close'); continue; }
+      if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
 
-      const avgOpenPrice = matchedTotal > 0 ? openPriceWtd / matchedTotal : 0;
       // grossPnl = openCredit + closeAmount. Both figures from Schwab's Amount column,
       // which is already net of fees — so grossPnl IS the net P&L. fees is tracked
       // separately for display/reporting but must NOT be subtracted again.
-      const grossPnl = openCredit + (t.amount || 0);
-      const totalFees = openFeesAlloc + (t.fees || 0);
+      const matchedFrac = matchedTotal / wanted;
+      const closeAmount = (t.amount || 0) * matchedFrac, closeFees = (t.fees || 0) * matchedFrac;
+      const grossPnl = openCredit + closeAmount;
+      const totalFees = openFeesAlloc + closeFees;
 
       closedTrades.push({
         symbol: t.symbol, underlying: t.underlying,
@@ -151,8 +177,8 @@ function buildPositions() {
         openCredit,                        // total net credit received on open
         openFees: openFeesAlloc,
         closePrice: t.price || 0,         // $/contract when bought to close
-        closeCost: t.amount || 0,          // total net debit paid on close
-        closeFees: t.fees || 0,
+        closeCost: closeAmount,            // net debit paid on the matched contracts
+        closeFees,
         grossPnl, fees: totalFees,
         netPnl: grossPnl,                  // Amount is already net of fees — no double-subtract
         via: 'closed', closeAction: t.action, closeTxn: t,
@@ -163,27 +189,12 @@ function buildPositions() {
     else if (t.action === 'Expired' && isOption) {
       const k = t.symbol;
       const lots = openLots[k] || [];
-      let remaining = Math.abs(t.quantity || 1);
-      let openCredit = 0, openFeesAlloc = 0, openDateFirst = null, openPriceWtd = 0, matchedTotal = 0;
-
-      while (remaining > 0 && lots.length > 0) {
-        const lot     = lots[0];
-        const matched = Math.min(lot.qty, remaining);
-        const frac    = matched / lot.qty;
-        openCredit   += (lot.openAmount / lot.qty) * matched;
-        openFeesAlloc+= lot.openFees * frac;
-        openPriceWtd += lot.openPrice * matched;
-        matchedTotal += matched;
-        if (!openDateFirst) openDateFirst = lot.txn.date;
-        lot.qty      -= matched;
-        lot.openFees -= lot.openFees * frac;
-        remaining    -= matched;
-        if (lot.qty <= 0) lots.shift();
-      }
+      const wanted = Math.abs(t.quantity || 1);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this expiry'); continue; }
+      if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
 
-      const avgOpenPrice = matchedTotal > 0 ? openPriceWtd / matchedTotal : 0;
       const grossPnl = openCredit;
       const totalFees = openFeesAlloc;
 
@@ -207,27 +218,12 @@ function buildPositions() {
     else if (t.action === 'Assigned' && isOption) {
       const k = t.symbol;
       const lots = openLots[k] || [];
-      let remaining = Math.abs(t.quantity || 1);
-      let openCredit = 0, openFeesAlloc = 0, openDateFirst = null, openPriceWtd = 0, matchedTotal = 0;
-
-      while (remaining > 0 && lots.length > 0) {
-        const lot     = lots[0];
-        const matched = Math.min(lot.qty, remaining);
-        const frac    = matched / lot.qty;
-        openCredit   += (lot.openAmount / lot.qty) * matched;
-        openFeesAlloc+= lot.openFees * frac;
-        openPriceWtd += lot.openPrice * matched;
-        matchedTotal += matched;
-        if (!openDateFirst) openDateFirst = lot.txn.date;
-        lot.qty      -= matched;
-        lot.openFees -= lot.openFees * frac;
-        remaining    -= matched;
-        if (lot.qty <= 0) lots.shift();
-      }
+      const wanted = Math.abs(t.quantity || 1);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this assignment'); continue; }
+      if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
 
-      const avgOpenPrice = matchedTotal > 0 ? openPriceWtd / matchedTotal : 0;
       const grossPnl = openCredit;
       const totalFees = openFeesAlloc;
 
@@ -304,27 +300,12 @@ function buildPositions() {
         if (matchKey) { lots = openLots[matchKey]; refTxn = lots[0].txn; }
       }
 
-      let remaining = Math.abs(t.quantity || 1);
-      let openCredit = 0, openFeesAlloc = 0, openDateFirst = null, openPriceWtd = 0, matchedTotal = 0;
-
-      while (remaining > 0 && lots.length > 0) {
-        const lot     = lots[0];
-        const matched = Math.min(lot.qty, remaining);
-        const frac    = matched / lot.qty;
-        openCredit   += (lot.openAmount / lot.qty) * matched;
-        openFeesAlloc+= lot.openFees * frac;
-        openPriceWtd += lot.openPrice * matched;
-        matchedTotal += matched;
-        if (!openDateFirst) openDateFirst = lot.txn.date;
-        lot.qty      -= matched;
-        lot.openFees -= lot.openFees * frac;
-        remaining    -= matched;
-        if (lot.qty <= 0) lots.shift();
-      }
+      const wanted = Math.abs(t.quantity || 1);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this called-away call'); continue; }
+      if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
 
-      const avgOpenPrice = matchedTotal > 0 ? openPriceWtd / matchedTotal : 0;
       const exUnderlying = refTxn.underlying || t.symbol;
       const deferredSellId = deferCallPremium(t, exUnderlying, refTxn.strike, matchedTotal, openCredit);
       const deferred = !!deferredSellId;
@@ -347,7 +328,7 @@ function buildPositions() {
     }
 
     // ── STOCK BUY ─────────────────────────────────────────
-    else if (t.action === 'Buy' && !isOption) {
+    else if ((t.action === 'Buy' || t.action === 'Reinvest Shares') && !isOption) {
       const k = t.symbol;
       if (!stockLots[k]) stockLots[k] = [];
       stockLots[k].push({
@@ -363,15 +344,7 @@ function buildPositions() {
       const k = t.symbol;
       if (claimedSells.has(t.id)) pendingShares[k] -= Math.abs(t.quantity || 0);
       if (!stockLots[k]) stockLots[k] = [];
-      // Same-date lots are consumed first so intraday buy+sell pairs (day trades)
-      // cancel each other without touching pre-existing older lots. Remaining
-      // quantity then falls through to standard FIFO against older lots.
-      const sellDate = t.date;
-      const lots = [
-        ...stockLots[k].filter(l => l.txn.date === sellDate),
-        ...stockLots[k].filter(l => l.txn.date !== sellDate),
-      ];
-      stockLots[k] = lots;
+      const lots = stockLots[k];   // oldest first (FIFO), the broker's default cost-basis method
       let remaining = Math.abs(t.quantity || 0);
       let totalCost = 0, openFeesAlloc = 0, openDateFirst = null, matchedTotal = 0;
 
@@ -394,6 +367,8 @@ function buildPositions() {
       // Only record stock P&L if we have a matched buy lot.
       // Skip if unmatched (carry-in holdings from before loaded data).
       if (matchedTotal <= 0) { recordUnmatched(t, 'no buy lot for this sale'); continue; }
+
+      if (remaining > 1e-6) recordUnmatched(t, 'only part of this sale has a buy lot', remaining);
 
       const avgOpenPrice = totalCost / matchedTotal;
       const sellQty = Math.abs(t.quantity || 0) || matchedTotal;
@@ -436,7 +411,7 @@ function buildPositions() {
         direction: t.direction, qty: lot.qty,
         openDate: t.date, expiry: t.expiry, strike: t.strike,
         openPrice: lot.openPrice,
-        avgCost: lot.openAmount / lot.txn.quantity,
+        avgCost: lot.openAmount / lot.qty,
         premiumRcvd: t.direction === 'short' ? Math.abs(lot.openAmount) : 0,
         openFees: lot.openFees, status: 'open',
       });
@@ -492,20 +467,16 @@ function buildPositions() {
 // ════════════════════════════════════════════════════════
 // WASH SALE DETECTION
 // ════════════════════════════════════════════════════════
-function detectWashSales(txnsToCheck) {
-  // If no txns provided, use all transactions
-  const txns = txnsToCheck || db.transactions;
-  const sorted = [...txns].sort((a, b) => (a.date || a.rawDate).localeCompare(b.date || b.rawDate));
+/** Flags for losses realized between dateStart and dateEnd (either may be null). The replacement
+ *  purchase is searched in the FULL ledger: a December loss is washed by a January rebuy. */
+function detectWashSales(dateStart, dateEnd) {
+  const sorted = [...db.transactions].sort((a, b) => (a.date || a.rawDate).localeCompare(b.date || b.rawDate));
   const flags = [];
-  const seenPairs = new Set();  // Dedupe by (underlying, lossDate)
 
   // A wash sale needs a REALIZED LOSS, which is the round-trip result (open premium +
   // close cost), not the cost of the closing leg on its own. Judging by the close amount
   // alone flags every buy-to-close that cost more than a dollar, including profitable
   // ones, and can never flag a stock sale (sale proceeds are always positive).
-  //
-  // P&L always comes from the FULL ledger, never the filtered subset, so a date-filtered
-  // view doesn't mistake an open leg it can't see for a loss.
   const { closedTrades } = buildPositions();
   const netByCloseTxn = new Map();
   const tradeByCloseTxn = new Map();
@@ -518,25 +489,25 @@ function detectWashSales(txnsToCheck) {
     netByCloseTxn.set(ct.closeTxn.id, (netByCloseTxn.get(ct.closeTxn.id) || 0) + (ct.netPnl || 0));
   }
 
-  const losses = sorted.filter(t => t.date && (netByCloseTxn.get(t.id) ?? 0) < 0);
+  const losses = sorted.filter(t => t.date && (netByCloseTxn.get(t.id) ?? 0) < 0
+    && (!dateStart || t.date >= dateStart) && (!dateEnd || t.date <= dateEnd));
 
-  // For each loss, look for repurchase of substantially identical security within 30 days before or after
+  const opensByUnderlying = new Map();
+  for (const t of sorted) {
+    if (!t.date || !['Sell to Open', 'Buy', 'Buy to Open'].includes(t.action)) continue;
+    const k = t.underlying || t.symbol;
+    (opensByUnderlying.get(k) || opensByUnderlying.set(k, []).get(k)).push({ t, ms: Date.parse(t.date) });
+  }
+
+  // For each loss, find the first purchase of a substantially identical security within 30 days either side.
   for (const loss of losses) {
-    const lossDate = new Date(loss.date);
-    const lossUnderlying = loss.underlying || loss.symbol;
+    const lossMs = Date.parse(loss.date);
+    const underlying = loss.underlying || loss.symbol;
     const lossTrade = tradeByCloseTxn.get(loss.id);
     const lossIsStock = lossTrade && lossTrade.instrument !== 'option';
 
-    // Find repurchases (STO or Buy of same underlying) within 30 days
-    const repurchases = sorted.filter(t => {
-      if (!t.date || t.id === loss.id) return false;
-      const tDate = new Date(t.date);
-      const diff = Math.abs((tDate - lossDate) / 86400000);
-      if (diff > 30) return false;
-      const tUnderlying = t.underlying || t.symbol;
-      if (tUnderlying !== lossUnderlying) return false;
-      // Must be an opening or buy transaction
-      if (!['Sell to Open', 'Buy', 'Buy to Open'].includes(t.action)) return false;
+    const hit = (opensByUnderlying.get(underlying) || []).find(({ t, ms }) => {
+      if (Math.abs(ms - lossMs) > 30 * 86400000) return false;
       // The opening leg of the losing trade itself is not a replacement.
       if (lossTrade && t.symbol === loss.symbol && t.date === lossTrade.openDate) return false;
       // A stock loss is only replaced by acquiring (or an option/obligation to acquire) the
@@ -544,25 +515,20 @@ function detectWashSales(txnsToCheck) {
       if (lossIsStock && t.action === 'Sell to Open' && t.optionType !== 'put') return false;
       return true;
     });
+    if (!hit) continue;
 
-    for (const rep of repurchases) {
-      const days = Math.round(Math.abs((new Date(rep.date) - lossDate) / 86400000));
-      const pairKey = `${lossUnderlying}|${loss.date}`;
-      if (seenPairs.has(pairKey)) continue;  // Skip duplicate loss-underlying pairs
-      seenPairs.add(pairKey);
-      
-      flags.push({
-        symbol: lossUnderlying,
-        lossDate: loss.date,
-        lossAmount: netByCloseTxn.get(loss.id) ?? loss.amount,
-        repDate: rep.date,
-        daysApart: days,
-        repAction: rep.action,
-        risk: days <= 7 ? 'HIGH' : days <= 14 ? 'MEDIUM' : 'LOW',
-        lossTxn: loss,
-        repTxn: rep,
-      });
-    }
+    const days = Math.round(Math.abs(hit.ms - lossMs) / 86400000);
+    flags.push({
+      symbol: underlying,
+      lossDate: loss.date,
+      lossAmount: netByCloseTxn.get(loss.id),
+      repDate: hit.t.date,
+      daysApart: days,
+      repAction: hit.t.action,
+      risk: days <= 7 ? 'HIGH' : days <= 14 ? 'MEDIUM' : 'LOW',
+      lossTxn: loss,
+      repTxn: hit.t,
+    });
   }
 
   return flags;

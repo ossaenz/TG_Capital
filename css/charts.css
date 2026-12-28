@@ -33,7 +33,7 @@
   gap: 10px;
   padding: 8px 4px 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size:11px;
   color: var(--c-text-1);
 }
 .chart-legend-item { display: inline-flex; align-items: center; gap: 6px; }
