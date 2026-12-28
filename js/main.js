@@ -48,7 +48,8 @@ function toggleMoreMenu(force) {
 /** Call after any change to db. Hidden views are skipped: showView() renders them when opened. */
 function refreshAll() {
   invalidateTradeCaches();
-  populateYearSelects();
+  refreshPeriods();
+  applyPerformanceDefaultYear();
   renderDashboard();               // also feeds the top bar shown on every page
   if (currentView === 'dashboard') renderDashCoach();
   else VIEW_RENDER[currentView]();

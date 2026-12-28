@@ -148,8 +148,7 @@ function deleteSelectedBatch() {
 
   document.getElementById('auditBatchFilter').value = '';
   document.getElementById('auditSearch').value = '';
-  document.getElementById('auditDateStart').value = '';
-  document.getElementById('auditDateEnd').value = '';
+  setPeriod('auditDate');
   auditSortBy = null;
   auditSortAsc = true;
   refreshAll();

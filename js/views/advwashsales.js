@@ -201,10 +201,11 @@ function computeWashAnalytics(txns, settings) {
 
 // ── Settings & filter ──────────────────────────────────
 function advGetSettings() {
+  const dateFrom = document.getElementById('advDateFrom')?.value || '', dateTo = document.getElementById('advDateTo')?.value || '';
+  const fullYear = dateFrom.endsWith('-01-01') && dateTo === dateFrom.slice(0, 4) + '-12-31';
   return {
-    taxYear:    document.getElementById('advTaxYear')?.value  || '',
-    dateFrom:   document.getElementById('advDateFrom')?.value || '',
-    dateTo:     document.getElementById('advDateTo')?.value   || '',
+    taxYear:    fullYear ? dateFrom.slice(0, 4) : '',   // the ±30-day coverage check needs one whole year
+    dateFrom, dateTo,
     mode:       document.getElementById('advMode')?.value     || 'strict',
     windowSide: document.getElementById('advWindow')?.value   || 'both',
     symbol:     (document.getElementById('advSymbol')?.value  || '').trim().toUpperCase(),
@@ -241,27 +242,6 @@ function advFilterData(all, settings) {
   return { filteredMatches, filteredSummaries, filteredAdjustments };
 }
 
-// ── Year picker helpers ────────────────────────────────
-function advGetAvailableTaxYears() {
-  const years = new Set();
-  for (const t of (db.transactions || [])) {
-    const y = String(t.date||'').slice(0,4);
-    if (/^\d{4}$/.test(y)) years.add(y);
-  }
-  return Array.from(years).sort((a,b) => b.localeCompare(a));
-}
-
-function advPopulateTaxYearSelect() {
-  const sel = document.getElementById('advTaxYear');
-  if (!sel) return;
-  const prev  = sel.value;
-  const years = advGetAvailableTaxYears();
-  sel.innerHTML = '<option value="">All years</option>' +
-    years.map(y => `<option value="${y}">${y}</option>`).join('');
-  if (prev && years.includes(prev)) sel.value = prev;
-  else if (years.length === 1) sel.value = years[0];
-}
-
 // ── Coverage notice ────────────────────────────────────
 function advGetBoundaryCoverageStatus(settings) {
   const taxYear = settings.taxYear;
@@ -269,7 +249,7 @@ function advGetBoundaryCoverageStatus(settings) {
   const dataMin  = allDates.length ? allDates[0] : null;
   const dataMax  = allDates.length ? allDates[allDates.length-1] : null;
 
-  if (!taxYear) return { status:'SELECT YEAR', color:'var(--text2)', sub:'Pick a tax year to validate ±30d boundary coverage' };
+  if (!taxYear) return { status:'SELECT YEAR', color:'var(--text2)', sub:'Choose a year under Period to validate ±30d boundary coverage' };
   if (!dataMin) return { status:'UNKNOWN', color:'var(--text2)', sub:'No transaction dates available' };
 
   const reqStart = shiftDateISO(`${taxYear}-01-01`, -30);
@@ -422,7 +402,6 @@ function advRenderMatches(filtered) {
 
 // ── Main render entry point ────────────────────────────
 function advRenderAll() {
-  advPopulateTaxYearSelect();
   advUpdateCoverageNotice();
   const settings = advGetSettings();
 

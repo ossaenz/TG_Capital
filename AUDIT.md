@@ -36,7 +36,7 @@ Severity: Critical = lost data or wrong money. Effort: S under an hour, M a day,
 | 25 | Inline event handlers prevent a strict Content-Security-Policy | Medium | L | Open |
 | 26 | Browser snapshots share about 5 MB, so ledgers with screenshots keep few of them | Medium | M | Open; use Backup (.json) |
 | 27 | `config.json` is tracked in git although the README says it is not. It holds only a public client ID | Low | S | Open |
-| 28 | Each page keeps its own date filter | Low | M | Partly: dashboard links carry the range over |
+| 28 | Each page keeps its own date filter | Low | M | Partly: one Period menu per page replaces up to four overlapping controls; dashboard links carry the range over |
 | 29 | Stock sales used the newest same-day shares first instead of the oldest | High | S | Fixed: FIFO |
 | 30 | TD Ameritrade expiration and assignment rows were ignored, so 2024 positions stayed open and their P&L was missing | High | S | Fixed |
 | 31 | JBLU, BULL and UWMC were labelled ETFs | Low | S | Fixed, including saved rows |

@@ -1,6 +1,6 @@
 function setPerformancePeriod(period, btn) {
   performancePeriod = period;
-  document.querySelectorAll('#view-performance .filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#perf-daily, #perf-weekly, #perf-monthly, #perf-yearly').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   renderPerformance();
 }
@@ -13,54 +13,17 @@ function setPerformanceInstruments(instruments, btn) {
 }
 
 function applyPerformanceFilter() {
-  const yearSel = document.getElementById('perfYearSelect').value;
-  const startDate = document.getElementById('perfDateStart').value;
-  const endDate = document.getElementById('perfDateEnd').value;
-  const symbolInput = document.getElementById('perfSymfilter').value.toUpperCase().trim();
-  
-  // Apply year filter if selected
-  if (yearSel) {
-    performanceDateStart = `${yearSel}-01-01`;
-    performanceDateEnd = `${yearSel}-12-31`;
-  } else {
-    performanceDateStart = startDate || null;
-    performanceDateEnd = endDate || null;
-  }
-  performanceSymbolFilter = symbolInput;
-  
-  updatePerformanceFilterLabel();
+  performanceDateStart = document.getElementById('perfDateStart').value || null;
+  performanceDateEnd = document.getElementById('perfDateEnd').value || null;
+  performanceSymbolFilter = document.getElementById('perfSymfilter').value.toUpperCase().trim();
   renderPerformance();
 }
 
 function resetPerformanceFilter() {
-  performanceDateStart = null;
-  performanceDateEnd = null;
-  performanceSymbolFilter = '';
-  document.getElementById('perfYearSelect').value = '';
-  document.getElementById('perfDateStart').value = '';
-  document.getElementById('perfDateEnd').value = '';
+  setPeriod('perfDate');
   document.getElementById('perfSymfilter').value = '';
-  updatePerformanceFilterLabel();
-  renderPerformance();
+  applyPerformanceFilter();
 }
-
-function updatePerformanceFilterLabel() {
-  const label = document.getElementById('perfFilterLabel');
-  const parts = [];
-  
-  if (performanceDateStart || performanceDateEnd) {
-    const start = performanceDateStart || '–';
-    const end = performanceDateEnd || '–';
-    parts.push(`${start} to ${end}`);
-  }
-  
-  if (performanceSymbolFilter) {
-    parts.push(`Symbol: ${performanceSymbolFilter}`);
-  }
-  
-  label.textContent = parts.length > 0 ? parts.join(' | ') : 'All filters active';
-}
-
 
 function renderPerformance() {
   const { closedTrades } = buildPositions();

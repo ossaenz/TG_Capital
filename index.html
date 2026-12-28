@@ -11,13 +11,13 @@
 <link rel="manifest" href="logos/site.webmanifest">
 <link rel="preload" href="vendor/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Change v= on every css/js link when releasing: it stops browsers pairing this page with old saved files. -->
-<link rel="stylesheet" href="css/fonts.css?v=20261228">
-<link rel="stylesheet" href="css/tokens.css?v=20261228">
-<link rel="stylesheet" href="css/layout.css?v=20261228">
-<link rel="stylesheet" href="css/components.css?v=20261228">
-<link rel="stylesheet" href="css/charts.css?v=20261228">
-<link rel="stylesheet" href="css/ui.css?v=20261228">
-<link rel="stylesheet" href="css/polish.css?v=20261228">
+<link rel="stylesheet" href="css/fonts.css?v=20261228b">
+<link rel="stylesheet" href="css/tokens.css?v=20261228b">
+<link rel="stylesheet" href="css/layout.css?v=20261228b">
+<link rel="stylesheet" href="css/components.css?v=20261228b">
+<link rel="stylesheet" href="css/charts.css?v=20261228b">
+<link rel="stylesheet" href="css/ui.css?v=20261228b">
+<link rel="stylesheet" href="css/polish.css?v=20261228b">
 </head>
 <body>
 <svg style="display:none" aria-hidden="true"><symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></symbol><symbol id="i-performance" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></symbol><symbol id="i-analytics" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol><symbol id="i-insights" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.100A6 6 0 0 0 12 3z"/></symbol><symbol id="i-positions" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol><symbol id="i-closed" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></symbol><symbol id="i-trades" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-journal" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-journal-report" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h5"/></symbol><symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol><symbol id="i-washsales" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol><symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol><symbol id="i-audit" viewBox="0 0 24 24"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol></svg>
@@ -84,18 +84,12 @@
     <!-- Row 1: filter controls -->
     <div class="dash-filter-controls">
       <div class="dash-filter-group">
-        <label for="dashboardYearSelect" class="dash-filter-label">Year</label>
-        <select id="dashboardYearSelect" onchange="applyDashboardFilter()" class="dash-select">
-          <option value="">All Years</option>
-        </select>
-      </div>
-      <div class="dash-filter-group">
         <label for="dashboardDateStart" class="dash-filter-label">From</label>
-        <input type="date" id="dashboardDateStart" class="dash-input" onchange="document.getElementById('dashboardYearSelect').value='';applyDashboardFilter()" />
+        <input type="date" id="dashboardDateStart" class="dash-input" onchange="applyDashboardFilter()">
       </div>
       <div class="dash-filter-group">
         <label for="dashboardDateEnd" class="dash-filter-label">To</label>
-        <input type="date" id="dashboardDateEnd" class="dash-input" onchange="document.getElementById('dashboardYearSelect').value='';applyDashboardFilter()" />
+        <input type="date" id="dashboardDateEnd" class="dash-input" onchange="applyDashboardFilter()">
       </div>
       <div class="dash-filter-group">
         <label class="dash-filter-label">Type</label>
@@ -104,10 +98,6 @@
           <button id="dash-all-inst" onclick="setDashboardInstruments('all', this)">All Instruments</button>
         </div>
       </div>
-    </div>
-    <div class="dash-filter-actions">
-      <button class="btn btn-sm" onclick="resetDashboardFilter()">Reset</button>
-      <span class="dash-filter-active" id="dashboardFilterLabel">Viewing: All Years</span>
     </div>
   </div>
 
@@ -415,18 +405,15 @@
 
 <div class="view" id="view-analytics">
   <div class="an-filterbar" role="group" aria-label="Analytics filters">
-    <div class="field"><label for="anYearSelect">Year</label>
-      <select id="anYearSelect" onchange="onAnalyticsFilter('year')"><option value="">All years</option></select></div>
     <div class="field"><label for="anDateStart">From</label>
-      <input type="date" id="anDateStart" onchange="onAnalyticsFilter('dates')"></div>
+      <input type="date" id="anDateStart" onchange="onAnalyticsFilter()"></div>
     <div class="field"><label for="anDateEnd">To</label>
-      <input type="date" id="anDateEnd" onchange="onAnalyticsFilter('dates')"></div>
+      <input type="date" id="anDateEnd" onchange="onAnalyticsFilter()"></div>
     <div class="field"><span class="field-label" id="anInstLbl">Instruments</span>
       <div class="seg-ctrl" id="anInstSeg" role="group" aria-labelledby="anInstLbl">
         <button type="button" class="active" aria-pressed="true" onclick="setAnInst('options', this)">Options only</button>
         <button type="button" aria-pressed="false" onclick="setAnInst('all', this)">All instruments</button>
       </div></div>
-    <button class="btn btn-sm btn-ghost" type="button" onclick="resetAnalyticsFilter()">Reset</button>
   </div>
 
   <div id="anEmpty" class="card" hidden>
@@ -536,7 +523,7 @@
     <div class="card-header"><span class="card-title">Quick Filters</span></div>
     <div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label>Period</label>
+        <label>Group by</label>
         <div style="display:flex;gap:6px;">
           <button class="filter-btn active" id="perf-daily" onclick="setPerformancePeriod('daily', this)">Daily</button>
           <button class="filter-btn" id="perf-weekly" onclick="setPerformancePeriod('weekly', this)">Weekly</button>
@@ -545,26 +532,18 @@
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label for="perfYearSelect">Year</label>
-        <select id="perfYearSelect" onchange="applyPerformanceFilter()" style="width:100px;">
-          <option value="">All Years</option>
-        </select>
+        <label for="perfDateStart">From</label>
+        <input type="date" id="perfDateStart" onchange="applyPerformanceFilter()">
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label for="perfDateStart">Start</label>
-        <input type="date" id="perfDateStart" style="width:130px;" />
-      </div>
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <label for="perfDateEnd">End</label>
-        <input type="date" id="perfDateEnd" style="width:130px;" />
+        <label for="perfDateEnd">To</label>
+        <input type="date" id="perfDateEnd" onchange="applyPerformanceFilter()">
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
         <label for="perfSymfilter">Symbol</label>
-        <input type="text" id="perfSymfilter" placeholder="e.g. SPY" style="width:80px;" />
+        <input type="text" id="perfSymfilter" placeholder="e.g. SPY" oninput="applyPerformanceFilter()" style="width:80px;" />
       </div>
-      <button class="btn btn-primary btn-sm" onclick="applyPerformanceFilter()">Apply</button>
       <button class="btn btn-sm" onclick="resetPerformanceFilter()">Reset</button>
-      <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text2);" id="perfFilterLabel">All filters active</span>
     </div>
   </div>
 
@@ -614,22 +593,13 @@
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="closedYearSelect">Year</label>
-      <select id="closedYearSelect" style="width:90px;">
-        <option value="">All</option>
-      </select>
+      <label for="closedDateStart">From</label>
+      <input type="date" id="closedDateStart" onchange="applyClosedFilter()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="closedDateStart">Start</label>
-      <input type="date" id="closedDateStart" style="width:130px;" />
+      <label for="closedDateEnd">To</label>
+      <input type="date" id="closedDateEnd" onchange="applyClosedFilter()">
     </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="closedDateEnd">End</label>
-      <input type="date" id="closedDateEnd" style="width:130px;" />
-    </div>
-    <button class="btn btn-primary btn-sm" onclick="applyClosedFilter()">Apply</button>
-    <button class="btn btn-sm" onclick="resetClosedFilter()">Reset</button>
-    <span id="closedFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:4px;"></span>
   </div>
 
   <div class="card">
@@ -679,22 +649,13 @@
   <div class="notice info" id="positionsNotice" style="display:none"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="openYearSelect">Year</label>
-      <select id="openYearSelect" style="width:90px;">
-        <option value="">All</option>
-      </select>
+      <label for="openDateStart">From</label>
+      <input type="date" id="openDateStart" data-period="Opened" onchange="applyOpenFilter()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="openDateStart">Opened From</label>
-      <input type="date" id="openDateStart" style="width:130px;" />
+      <label for="openDateEnd">To</label>
+      <input type="date" id="openDateEnd" onchange="applyOpenFilter()">
     </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="openDateEnd">Opened To</label>
-      <input type="date" id="openDateEnd" style="width:130px;" />
-    </div>
-    <button class="btn btn-primary btn-sm" onclick="applyOpenFilter()">Apply</button>
-    <button class="btn btn-sm" onclick="resetOpenFilter()">Reset</button>
-    <span id="openFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:4px;"></span>
   </div>
 
   <div class="card">
@@ -725,22 +686,14 @@
 <div class="view" id="view-trades">
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="tradeYearSelect">Year</label>
-      <select id="tradeYearSelect" style="width:90px;">
-        <option value="">All</option>
-      </select>
+      <label for="tradeDateStart">From</label>
+      <input type="date" id="tradeDateStart" onchange="applyTradeFilter()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="tradeDateStart">Start</label>
-      <input type="date" id="tradeDateStart" style="width:130px;" />
+      <label for="tradeDateEnd">To</label>
+      <input type="date" id="tradeDateEnd" onchange="applyTradeFilter()">
     </div>
-    <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="tradeDateEnd">End</label>
-      <input type="date" id="tradeDateEnd" style="width:130px;" />
-    </div>
-    <button class="btn btn-primary btn-sm" onclick="applyTradeFilter()">Apply</button>
     <button class="btn btn-sm" onclick="resetTradeFilter()">Reset</button>
-    <span id="tradeFilterLabel" style="align-self:flex-end;font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:4px;"></span>
   </div>
   <div class="card">
     <div class="card-header">
@@ -780,14 +733,13 @@
   <!-- Entries filter bar -->
   <div id="jvFilterEntries" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="journalDateStart">From Date</label>
-      <input type="date" id="journalDateStart" style="width:130px;" oninput="renderJournal()">
+      <label for="journalDateStart">From</label>
+      <input type="date" id="journalDateStart" onchange="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="journalDateEnd">To Date</label>
-      <input type="date" id="journalDateEnd" style="width:130px;" oninput="renderJournal()">
+      <label for="journalDateEnd">To</label>
+      <input type="date" id="journalDateEnd" onchange="renderJournal()">
     </div>
-    <button class="btn btn-sm" onclick="journalQuickRange('ytd')">YTD</button>
     <button class="btn btn-sm" onclick="resetJournalFilter()">Reset</button>
     <div style="display:flex;flex-direction:column;gap:4px;">
       <label for="journalStrategyFilter">Strategy</label>
@@ -828,12 +780,12 @@
   <!-- Trades filter bar (hidden by default) -->
   <div id="jvFilterTrades" style="display:none;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtDateStart">Closed From</label>
-      <input type="date" id="jtDateStart" style="width:130px;" oninput="renderJournal()">
+      <label for="jtDateStart">From</label>
+      <input type="date" id="jtDateStart" data-period="Closed" onchange="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jtDateEnd">Closed To</label>
-      <input type="date" id="jtDateEnd" style="width:130px;" oninput="renderJournal()">
+      <label for="jtDateEnd">To</label>
+      <input type="date" id="jtDateEnd" onchange="renderJournal()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
       <label for="jtSearch">Symbol</label>
@@ -1033,12 +985,12 @@
   <div class="section-title">Trade records for your CPA</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px;">
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jrDateStart">From Date</label>
-      <input type="date" id="jrDateStart" style="width:130px;" oninput="renderJournalReport()">
+      <label for="jrDateStart">From</label>
+      <input type="date" id="jrDateStart" onchange="renderJournalReport()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="jrDateEnd">To Date</label>
-      <input type="date" id="jrDateEnd" style="width:130px;" oninput="renderJournalReport()">
+      <label for="jrDateEnd">To</label>
+      <input type="date" id="jrDateEnd" onchange="renderJournalReport()">
     </div>
     <button class="btn btn-sm" onclick="jrExportCSV()">Export for CPA</button>
   </div>
@@ -1059,18 +1011,12 @@
   <div id="ws-panel-basic">
     <div class="rpt-filter-bar">
       <div>
-        <label for="wsYear">Year</label>
-        <select id="wsYear" onchange="wsPickYear()" style="width:86px;">
-          <option value="">— All —</option>
-        </select>
+        <label for="wsDateFrom">From</label>
+        <input type="date" id="wsDateFrom" onchange="renderWashSales()">
       </div>
       <div>
-        <label for="wsDateFrom">Date From</label>
-        <input type="date" id="wsDateFrom" onchange="wsClearYear(); renderWashSales()">
-      </div>
-      <div>
-        <label for="wsDateTo">Date To</label>
-        <input type="date" id="wsDateTo" onchange="wsClearYear(); renderWashSales()">
+        <label for="wsDateTo">To</label>
+        <input type="date" id="wsDateTo" onchange="renderWashSales()">
       </div>
       <div>
         <label for="wsSymbol">Symbol</label>
@@ -1094,13 +1040,6 @@
         </select>
       </div>
       <div class="rpt-actions">
-        <button class="btn btn-sm" onclick="wsQuickRange('ytd')">YTD</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q1')" >Q1</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q2')" >Q2</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q3')" >Q3</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('q4')" >Q4</button>
-        <button class="btn btn-sm" onclick="wsQuickRange('all')">All Time</button>
-        <span style="width:1px;height:22px;background:var(--border);display:inline-block;margin:0 4px"></span>
         <button class="btn btn-sm" onclick="wsExportCSV()" >CSV</button>
         <button class="btn btn-sm" onclick="wsExportXLSX()">XLSX</button>
       </div>
@@ -1173,17 +1112,11 @@
 
     <div class="rpt-filter-bar">
       <div>
-        <label for="advTaxYear">Tax Year</label>
-        <select id="advTaxYear" onchange="advRenderAll()" style="width:100px;">
-          <option value="">All years</option>
-        </select>
-      </div>
-      <div>
-        <label for="advDateFrom">Date From</label>
+        <label for="advDateFrom">From</label>
         <input type="date" id="advDateFrom" onchange="advRenderAll()">
       </div>
       <div>
-        <label for="advDateTo">Date To</label>
+        <label for="advDateTo">To</label>
         <input type="date" id="advDateTo" onchange="advRenderAll()">
       </div>
       <div>
@@ -1429,12 +1362,12 @@
       </select>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="auditDateStart">From Date</label>
-      <input type="date" id="auditDateStart" style="width:130px;" oninput="renderAudit()">
+      <label for="auditDateStart">From</label>
+      <input type="date" id="auditDateStart" onchange="renderAudit()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <label for="auditDateEnd">To Date</label>
-      <input type="date" id="auditDateEnd" style="width:130px;" oninput="renderAudit()">
+      <label for="auditDateEnd">To</label>
+      <input type="date" id="auditDateEnd" onchange="renderAudit()">
     </div>
     <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px;">
       <label for="auditSearch">Search</label>
@@ -1528,18 +1461,12 @@
   <!-- Filter bar (hidden on print) -->
   <div class="rpt-filter-bar rpt-no-print">
     <div>
-      <label for="rptYear">Year</label>
-      <select id="rptYear" onchange="rptPickYear()" style="width:86px;">
-        <option value="">— All —</option>
-      </select>
+      <label for="rptDateFrom">From</label>
+      <input type="date" id="rptDateFrom" onchange="renderReports()">
     </div>
     <div>
-      <label for="rptDateFrom">Date From</label>
-      <input type="date" id="rptDateFrom" onchange="rptClearYear(); renderReports()">
-    </div>
-    <div>
-      <label for="rptDateTo">Date To</label>
-      <input type="date" id="rptDateTo" onchange="rptClearYear(); renderReports()">
+      <label for="rptDateTo">To</label>
+      <input type="date" id="rptDateTo" onchange="renderReports()">
     </div>
     <div>
       <label for="rptTicker">Ticker</label>
@@ -1572,13 +1499,6 @@
       </select>
     </div>
     <div class="rpt-actions">
-      <button class="btn btn-sm" onclick="rptQuickRange('ytd')">YTD</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q1')" >Q1</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q2')" >Q2</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q3')" >Q3</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('q4')" >Q4</button>
-      <button class="btn btn-sm" onclick="rptQuickRange('all')">All Time</button>
-      <span style="width:1px;height:22px;background:var(--border);display:inline-block;margin:0 4px"></span>
       <button class="btn btn-sm" onclick="rptExportDetailCSV()"  >Detail CSV</button>
       <button class="btn btn-sm" onclick="rptExportDetailXLSX()" >Detail XLSX</button>
       <button class="btn btn-sm" onclick="rptExportSummaryCSV()" >Summary CSV</button>
@@ -1810,8 +1730,8 @@
 <script src="vendor/chart.umd.js"></script>
 
 <!-- Theme (applies persisted dark/light immediately) -->
-<script src="js/theme.js?v=20261228"></script>
-<script src="js/util.js?v=20261228"></script>
+<script src="js/theme.js?v=20261228b"></script>
+<script src="js/util.js?v=20261228b"></script>
 
 <!-- SheetJS for Excel export (only third-party script left besides Google sign-in; it is a static
      library fetch and sends none of your data. To self-host it, drop xlsx.full.min.js in /vendor
@@ -1819,31 +1739,31 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
 
 <!-- Core modules -->
-<script src="js/storage.js?v=20261228"></script>
-<script src="js/parsing.js?v=20261228"></script>
-<script src="js/engine.js?v=20261228"></script>
-<script src="js/analytics.js?v=20261228"></script>
-<script src="js/stats.js?v=20261228"></script>
-<script src="js/chart-theme.js?v=20261228"></script>
-<script src="js/table.js?v=20261228"></script>
-<script src="js/charts.js?v=20261228"></script>
+<script src="js/storage.js?v=20261228b"></script>
+<script src="js/parsing.js?v=20261228b"></script>
+<script src="js/engine.js?v=20261228b"></script>
+<script src="js/analytics.js?v=20261228b"></script>
+<script src="js/stats.js?v=20261228b"></script>
+<script src="js/chart-theme.js?v=20261228b"></script>
+<script src="js/table.js?v=20261228b"></script>
+<script src="js/charts.js?v=20261228b"></script>
 
 <!-- View modules -->
-<script src="js/views/dashboard.js?v=20261228"></script>
-<script src="js/views/performance.js?v=20261228"></script>
-<script src="js/views/positions.js?v=20261228"></script>
-<script src="js/views/trades.js?v=20261228"></script>
-<script src="js/views/journal.js?v=20261228"></script>
-<script src="js/views/reports.js?v=20261228"></script>
-<script src="js/views/washsales.js?v=20261228"></script>
-<script src="js/views/advwashsales.js?v=20261228"></script>
-<script src="js/views/audit.js?v=20261228"></script>
-<script src="js/views/import.js?v=20261228"></script>
-<script src="js/views/analytics.js?v=20261228"></script>
-<script src="js/backup.js?v=20261228"></script>
-<script src="js/manual-trade.js?v=20261228"></script>
-<script src="js/trade-report.js?v=20261228"></script>
-<script src="js/insights.js?v=20261228"></script>
+<script src="js/views/dashboard.js?v=20261228b"></script>
+<script src="js/views/performance.js?v=20261228b"></script>
+<script src="js/views/positions.js?v=20261228b"></script>
+<script src="js/views/trades.js?v=20261228b"></script>
+<script src="js/views/journal.js?v=20261228b"></script>
+<script src="js/views/reports.js?v=20261228b"></script>
+<script src="js/views/washsales.js?v=20261228b"></script>
+<script src="js/views/advwashsales.js?v=20261228b"></script>
+<script src="js/views/audit.js?v=20261228b"></script>
+<script src="js/views/import.js?v=20261228b"></script>
+<script src="js/views/analytics.js?v=20261228b"></script>
+<script src="js/backup.js?v=20261228b"></script>
+<script src="js/manual-trade.js?v=20261228b"></script>
+<script src="js/trade-report.js?v=20261228b"></script>
+<script src="js/insights.js?v=20261228b"></script>
 
 <!-- Global filter (applies date range across all views) -->
 
@@ -1865,8 +1785,8 @@ if (FS_SUPPORTED) {
 </script>
 
 <!-- Router + boot (must be last) -->
-<script src="js/date-presets.js?v=20261228"></script>
-<script src="js/main.js?v=20261228"></script>
+<script src="js/date-presets.js?v=20261228b"></script>
+<script src="js/main.js?v=20261228b"></script>
 
 <!-- Fixed bottom status bar -->
 <div class="status-bar" id="fsStatus" role="status" aria-live="polite"></div>

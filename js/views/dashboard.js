@@ -1,41 +1,7 @@
 function applyDashboardFilter() {
-  const yearSel = document.getElementById('dashboardYearSelect').value;
-  const startDate = document.getElementById('dashboardDateStart').value;
-  const endDate = document.getElementById('dashboardDateEnd').value;
-  
-  if (yearSel) {
-    dashboardDateStart = `${yearSel}-01-01`;
-    dashboardDateEnd = `${yearSel}-12-31`;
-  } else {
-    dashboardDateStart = startDate || null;
-    dashboardDateEnd = endDate || null;
-  }
-  
-  updateDashboardFilterLabel();
+  dashboardDateStart = document.getElementById('dashboardDateStart').value || null;
+  dashboardDateEnd = document.getElementById('dashboardDateEnd').value || null;
   renderDashboard();
-}
-
-function resetDashboardFilter() {
-  dashboardDateStart = null;
-  dashboardDateEnd = null;
-  document.getElementById('dashboardYearSelect').value = '';
-  document.getElementById('dashboardDateStart').value = '';
-  document.getElementById('dashboardDateEnd').value = '';
-  updateDashboardFilterLabel();
-  renderDashboard();
-}
-
-function updateDashboardFilterLabel() {
-  const label = document.getElementById('dashboardFilterLabel');
-  if (dashboardDateStart && dashboardDateEnd) {
-    label.textContent = `Viewing: ${dashboardDateStart} to ${dashboardDateEnd}`;
-  } else if (dashboardDateStart) {
-    label.textContent = `Viewing: from ${dashboardDateStart}`;
-  } else if (dashboardDateEnd) {
-    label.textContent = `Viewing: until ${dashboardDateEnd}`;
-  } else {
-    label.textContent = 'Viewing: All Years';
-  }
 }
 
 function setDashboardInstruments(instruments, btn) {
@@ -62,7 +28,7 @@ function previousRange(start, end) {
 
 function realizedComparison(realized) {
   const prev = previousRange(dashboardDateStart, dashboardDateEnd);
-  if (!prev) return dashboardDateStart ? '' : 'Pick a year or range to compare with the period before';
+  if (!prev) return dashboardDateStart ? '' : 'Pick a period to compare it with the one before';
   const first = db.transactions.reduce((m, t) => (t.date && t.date < m ? t.date : m), '9999');
   if (first > prev[1]) return `No earlier data to compare (ledger starts ${first})`;
   const before = computeStatsByDateRange(prev[0], prev[1]).realized, d = realized - before;
@@ -130,9 +96,7 @@ function renderExpiryLadder(openPositions) {
 
 // ── Drill-downs: open the detail page with the dashboard's own range ──
 function drillClosed(filter, symbol = '') {
-  document.getElementById('closedYearSelect').value = '';
-  document.getElementById('closedDateStart').value = dashboardDateStart || '';
-  document.getElementById('closedDateEnd').value = dashboardDateEnd || '';
+  setPeriod('closedDate', dashboardDateStart, dashboardDateEnd);
   document.getElementById('closedSearch').value = symbol;
   applyClosedFilter();
   filterClosed(filter, document.querySelector(`#view-closed .filter-btn[onclick*="'${filter}'"]`));
@@ -140,8 +104,7 @@ function drillClosed(filter, symbol = '') {
 }
 function drillRealized(symbol = '') {
   if (dashboardInstruments === 'options-only') return drillClosed('all', symbol);
-  document.getElementById('rptDateFrom').value = dashboardDateStart || '';   // Closed Trades lists options only; Reports has both
-  document.getElementById('rptDateTo').value = dashboardDateEnd || '';
+  setPeriod('rptDate', dashboardDateStart, dashboardDateEnd);   // Closed Trades lists options only; Reports has both
   document.getElementById('rptTicker').value = symbol;
   showView('reports');
 }
@@ -350,7 +313,8 @@ function renderDashboard() {
   document.getElementById('ts-realized').textContent = fmt$(realized);
   document.getElementById('ts-realized').className = 'tstat-val pos ' + pnlClass(realized);
   const scopeEl = document.getElementById('ts-realized-scope');
-  if (scopeEl) scopeEl.textContent = dashboardInstruments === 'all' ? 'all instruments' : 'options only';
+  if (scopeEl) scopeEl.textContent = (dashboardInstruments === 'all' ? 'all instruments' : 'options only')
+    + (dashboardDateStart || dashboardDateEnd ? ', ' + document.getElementById('dashboardDatePeriod').selectedOptions[0].text.replace('…', '').toLowerCase().replace(/^q/, 'Q') : '');   // the bar shows on every page, so name the dashboard's period
   document.getElementById('ts-open').textContent = openPositions.length;
   const isFiltered = !!(dashboardDateStart || dashboardDateEnd);
   const displayedTrades = dashboardInstruments === 'options-only' ? optionClosed : closedTrades;

@@ -29,63 +29,12 @@ let wsState = {
 
 // Sync filter controls → state, then re-render
 function renderWashSales() {
-  wsPopulateYearSelect();
   wsState.dateFrom   = document.getElementById('wsDateFrom').value   || '';
   wsState.dateTo     = document.getElementById('wsDateTo').value     || '';
   wsState.symbol     = (document.getElementById('wsSymbol').value    || '').trim().toUpperCase();
   wsState.risk       = document.getElementById('wsRisk').value       || 'all';
   wsState.instrument = document.getElementById('wsInstrument').value || 'all';
   _renderWashSalesWithState();
-}
-
-function wsPopulateYearSelect() {
-  const el = document.getElementById('wsYear');
-  if (!el) return;
-  const years = new Set();
-  (db.transactions || []).forEach(t => {
-    const y = (t.date || '').slice(0, 4);
-    if (/^\d{4}$/.test(y)) years.add(y);
-  });
-  const sorted = [...years].sort().reverse();
-  const current = el.value;
-  el.innerHTML = '<option value="">— All —</option>' +
-    sorted.map(y => `<option value="${y}">${y}</option>`).join('');
-  if (current && sorted.includes(current)) el.value = current;
-}
-
-function wsPickYear() {
-  const y = document.getElementById('wsYear').value;
-  if (y) {
-    document.getElementById('wsDateFrom').value = `${y}-01-01`;
-    document.getElementById('wsDateTo').value   = `${y}-12-31`;
-  } else {
-    document.getElementById('wsDateFrom').value = '';
-    document.getElementById('wsDateTo').value   = '';
-  }
-  renderWashSales();
-}
-
-function wsClearYear() {
-  const el = document.getElementById('wsYear');
-  if (el) el.value = '';
-}
-
-function wsQuickRange(range) {
-  const now    = new Date();
-  const yearEl = document.getElementById('wsYear');
-  const y = (range !== 'ytd' && range !== 'all' && yearEl && yearEl.value)
-    ? parseInt(yearEl.value, 10)
-    : now.getFullYear();
-  let from = '', to = '';
-  if      (range === 'ytd') { from = `${y}-01-01`; to = todayISO(); }
-  else if (range === 'q1')  { from = `${y}-01-01`; to = `${y}-03-31`; }
-  else if (range === 'q2')  { from = `${y}-04-01`; to = `${y}-06-30`; }
-  else if (range === 'q3')  { from = `${y}-07-01`; to = `${y}-09-30`; }
-  else if (range === 'q4')  { from = `${y}-10-01`; to = `${y}-12-31`; }
-  else if (range === 'all') { from = ''; to = ''; if (yearEl) yearEl.value = ''; }
-  document.getElementById('wsDateFrom').value = from;
-  document.getElementById('wsDateTo').value   = to;
-  renderWashSales();
 }
 
 function wsSortBy(col) {
