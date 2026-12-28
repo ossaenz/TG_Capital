@@ -15,64 +15,14 @@ let dashboardDateStart = null;
 let dashboardDateEnd = null;
 let dashboardInstruments = 'options-only';  // 'options-only' or 'all'
 
-function populateYearSelects() {
-  // Determine year range: from oldest data to current year
-  const allDates = db.transactions.map(t => t.date).filter(Boolean);
-  
-  let minYear = new Date().getFullYear();
-  let maxYear = new Date().getFullYear();
-  
-  if (allDates.length > 0) {
-    const years = allDates.map(d => parseInt(d.substring(0, 4))).filter(y => !isNaN(y));
-    if (years.length > 0) {
-      minYear = Math.min(...years);
-      maxYear = Math.max(...years);
-    }
-  }
-  
-  // Generate years from minYear to maxYear (inclusive), in descending order
-  const years = [];
-  for (let y = maxYear; y >= minYear; y--) {
-    years.push(y);
-  }
-  
-  // Populate both selects
-  [document.getElementById('dashboardYearSelect'), document.getElementById('perfYearSelect'),
-   document.getElementById('closedYearSelect'),   document.getElementById('tradeYearSelect'),
-   document.getElementById('openYearSelect')].forEach(select => {
-    if (!select) return;
-    const current = select.value;   // rebuilding the list must not silently reset the user's choice
-    while (select.options.length > 1) select.remove(1);
-    
-    // Add year options
-    for (const year of years) {
-      const option = document.createElement('option');
-      option.value = String(year);
-      option.textContent = String(year);
-      select.appendChild(option);
-    }
-    select.value = current;
-    if (select.selectedIndex < 0) select.value = '';
-  });
-
-  // Default Performance tab to the most recent year that has closed trade data
-  if (!performanceDefaultYearApplied && years.length > 0) {
-    const closedYears = new Set(
-      (db.transactions || [])
-        .map(t => (t.date || '').substring(0, 4))
-        .filter(y => y)
-    );
-    // Pick the most recent year that has data; fall back to most recent year in dropdown
-    const defaultYear = years.find(y => closedYears.has(String(y))) || years[0];
-    const perfSel = document.getElementById('perfYearSelect');
-    if (perfSel && defaultYear) {
-      perfSel.value = String(defaultYear);
-      performanceDateStart = `${defaultYear}-01-01`;
-      performanceDateEnd = `${defaultYear}-12-31`;
-      performanceDefaultYearApplied = true;
-      updatePerformanceFilterLabel();
-    }
-  }
+/** Performance opens on the most recent year that has trades. */
+function applyPerformanceDefaultYear() {
+  if (performanceDefaultYearApplied || !db.transactions.length) return;
+  const year = db.transactions.reduce((m, t) => (t.date > m ? t.date : m), '').slice(0, 4);
+  if (!year) return;
+  performanceDefaultYearApplied = true;
+  performanceDateStart = `${year}-01-01`; performanceDateEnd = `${year}-12-31`;
+  setPeriod('perfDate', performanceDateStart, performanceDateEnd);
 }
 
 function renderCharts(closedTrades) {

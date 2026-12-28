@@ -132,18 +132,8 @@ function renderJournal() {
   _renderJournalEntries();
 }
 
-function journalQuickRange(range) {
-  const now = new Date();
-  if (range === 'ytd') {
-    document.getElementById('journalDateStart').value = `${now.getFullYear()}-01-01`;
-    document.getElementById('journalDateEnd').value = now.toISOString().slice(0, 10);
-  }
-  renderJournal();
-}
-
 function resetJournalFilter() {
-  document.getElementById('journalDateStart').value = '';
-  document.getElementById('journalDateEnd').value = '';
+  setPeriod('journalDate');
   document.getElementById('journalStrategyFilter').value = '';
   document.getElementById('journalSearch').value = '';
   document.getElementById('journalSort').value = 'date-desc';
@@ -768,7 +758,7 @@ function renderJournalLegRows() {
 
   rows.innerHTML = journalLegDraft.map((id, i) => {
     const options = candidates.map(c =>
-      `<option value="${c.id}" ${c.id === id ? 'selected' : ''} ${c.id !== id && journalLegDraft.includes(c.id) ? 'disabled' : ''}>${esc(_legLabel(c))}</option>`
+      `<option value="${esc(c.id)}" ${c.id === id ? 'selected' : ''} ${c.id !== id && journalLegDraft.includes(c.id) ? 'disabled' : ''}>${esc(_legLabel(c))}</option>`
     ).join('');
     return `
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">

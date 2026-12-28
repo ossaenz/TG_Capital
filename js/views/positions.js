@@ -12,59 +12,17 @@ let auditSortBy     = null;
 let auditSortAsc    = true;
 
 function applyOpenFilter() {
-  const yr = document.getElementById('openYearSelect').value;
-  const s  = document.getElementById('openDateStart').value;
-  const e  = document.getElementById('openDateEnd').value;
-  if (yr) { openDateStart = `${yr}-01-01`; openDateEnd = `${yr}-12-31`; }
-  else    { openDateStart = s || null; openDateEnd = e || null; }
-  updateOpenFilterLabel();
+  openDateStart = document.getElementById('openDateStart').value || null;
+  openDateEnd = document.getElementById('openDateEnd').value || null;
   renderPositions();
-}
-
-function resetOpenFilter() {
-  openDateStart = null; openDateEnd = null;
-  document.getElementById('openYearSelect').value = '';
-  document.getElementById('openDateStart').value  = '';
-  document.getElementById('openDateEnd').value    = '';
-  updateOpenFilterLabel();
-  renderPositions();
-}
-
-function updateOpenFilterLabel() {
-  const el = document.getElementById('openFilterLabel');
-  if (!el) return;
-  el.textContent = (openDateStart || openDateEnd)
-    ? `Opened ${openDateStart || '–'} to ${openDateEnd || '–'}`
-    : '';
 }
 
 function applyClosedFilter() {
-  const yr = document.getElementById('closedYearSelect').value;
-  const s  = document.getElementById('closedDateStart').value;
-  const e  = document.getElementById('closedDateEnd').value;
-  if (yr) { closedDateStart = `${yr}-01-01`; closedDateEnd = `${yr}-12-31`; }
-  else    { closedDateStart = s || null; closedDateEnd = e || null; }
-  updateClosedFilterLabel();
+  closedDateStart = document.getElementById('closedDateStart').value || null;
+  closedDateEnd = document.getElementById('closedDateEnd').value || null;
+  tblResetPage(CLOSED_TBL);
   renderClosedPositions();
 }
-
-function resetClosedFilter() {
-  closedDateStart = null; closedDateEnd = null;
-  document.getElementById('closedYearSelect').value = '';
-  document.getElementById('closedDateStart').value  = '';
-  document.getElementById('closedDateEnd').value    = '';
-  updateClosedFilterLabel();
-  renderClosedPositions();
-}
-
-function updateClosedFilterLabel() {
-  const el = document.getElementById('closedFilterLabel');
-  if (!el) return;
-  el.textContent = (closedDateStart || closedDateEnd)
-    ? `${closedDateStart || '–'} to ${closedDateEnd || '–'}`
-    : '';
-}
-
 
 const CLOSED_TBL = 'closedTable';
 tblRegister(CLOSED_TBL, () => renderClosedPositions(), { pageSize: 25 });

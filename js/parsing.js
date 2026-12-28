@@ -117,7 +117,8 @@ function numberRepeats(txns) {
 
 // Structured text fields (ticker, action, underlying) can never legitimately contain markup
 // characters. Strip them at the boundary as defence-in-depth; free text (description) is escaped at render.
-function _stripMarkup(v) { return typeof v === 'string' ? v.replace(/[<>"'`]/g, '') : v; }
+function _stripMarkup(v) { return v == null || typeof v === 'number' ? v : String(v).replace(/[<>"'`]/g, ''); }
+const _numOrNull = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
 function sanitizeTransaction(rawTxn) {
   const t = Object.assign({}, rawTxn || {});
@@ -127,7 +128,7 @@ function sanitizeTransaction(rawTxn) {
   t.rawDate = (t.rawDate || '').trim();
   t.date = t.date || parseDate(t.rawDate) || null;
   // Restored files can hold any type here, and views print these without escaping.
-  for (const k of ['quantity', 'price', 'amount', 'strike']) t[k] = t[k] == null || t[k] === '' || !Number.isFinite(Number(t[k])) ? null : Number(t[k]);
+  for (const k of ['quantity', 'price', 'amount', 'strike']) t[k] = _numOrNull(t[k]);
   t.fees = Number(t.fees) || 0;
   t.description = (t.description || '').trim();
   t.acctgRuleCd = t.acctgRuleCd == null ? '' : String(t.acctgRuleCd).trim();
@@ -159,9 +160,16 @@ function sanitizeDB(rawDB) {
     if (!b || !b.id || seenBatch.has(b.id)) return false;
     seenBatch.add(b.id);
     return true;
-  });
+  }).map(b => ({ ...b, id: _stripMarkup(b.id), fileName: _stripMarkup(b.fileName), importedAt: _stripMarkup(b.importedAt),
+    total: _numOrNull(b.total), added: _numOrNull(b.added), dupes: _numOrNull(b.dupes) }));
 
-  next.journalEntries = (next.journalEntries || []);
+  // Ids are left alone: they contain the broker's description text and link notes to trades, so views escape them.
+  next.journalEntries = (next.journalEntries || []).filter(e => e && typeof e === 'object').map(e => {
+    const j = { ...e };
+    for (const k of ['quantity', 'price', 'strike']) if (k in j) j[k] = _numOrNull(j[k]);
+    for (const k of ['date', 'symbol', 'underlying', 'action', 'expiry', 'instrument', 'optionType']) if (k in j) j[k] = _stripMarkup(j[k]);
+    return j;
+  });
   next.version = 4;
   return next;
 }

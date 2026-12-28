@@ -11,7 +11,7 @@ function app() {
   };
   c.window = c;
   vm.createContext(c);
-  for (const f of ['util', 'storage', 'parsing', 'engine', 'analytics', 'stats'])
+  for (const f of ['util', 'storage', 'parsing', 'engine', 'analytics', 'stats', 'date-presets'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), c, { filename: f + '.js' });
   vm.runInContext("var dashboardInstruments = 'all'", c);
   c.run = src => vm.runInContext(src, c);
@@ -81,6 +81,24 @@ const tests = {
     const c = app(); c._t = { action: 'Sell to Open', symbol: 'IBM 01/16/2026 90.00 P', date: '2026-01-02', quantity: '1', price: '<img onerror=x>', strike: '<img onerror=x>', amount: '12.5', fees: '<b>' };
     const t = c.run('sanitizeTransaction(_t)');
     assert.deepEqual([t.quantity, t.price, t.strike, t.amount, t.fees], [1, null, null, 12.5, 0]);
+  },
+  'restored journal entries lose markup but keep their id, notes and numbers'() {
+    const c = app(); c._d = { journalEntries: [{ id: "journal_MCDONALD'S <x>", notes: 'if IV < 30 & "calm"', quantity: '<img onerror=x>', price: '2.5', date: '<b>2026-01-02' }], importBatches: [{ id: 'b1', fileName: 'a<b>', total: '<img>', added: 3 }] };
+    const d = c.run('sanitizeDB(_d)'), j = d.journalEntries[0], b = d.importBatches[0];
+    assert.deepEqual([j.id, j.notes, j.quantity, j.price, j.date], ["journal_MCDONALD'S <x>", 'if IV < 30 & "calm"', null, 2.5, 'b2026-01-02']);
+    assert.deepEqual([b.fileName, b.total, b.added], ['ab', null, 3]);
+  },
+  'period menu: no duplicate ranges, years from the data, quarters and month ends are right'() {
+    const c = app();
+    for (const today of ['2026-12-28', '2026-01-01', '2024-02-29', '2026-03-31']) {
+      const all = Array.from(c.run(`periodOptions(['2024-01-03', '2026-06-18', null], '${today}')`), g => Array.from(g[1], x => Array.from(x))).flat();
+      assert.equal(new Set(all.map(x => x[1] + x[2])).size, all.length, today);
+      assert(all.every(x => x[1] <= x[2]));
+    }
+    const o = Object.fromEntries(Array.from(c.run("periodOptions(['2024-01-03', '2026-06-18'], '2026-01-31')")).flatMap(g => Array.from(g[1], x => [x[0], x[1] + ' ' + x[2]])));
+    assert.equal(o['2024'], '2024-01-01 2024-12-31'); assert.equal(o['2025'], undefined);
+    assert.equal(o['Q1 2026'], '2026-01-01 2026-03-31'); assert.equal(o['Q4 2025'], '2025-10-01 2025-12-31');
+    assert.equal(o['Last month'], '2025-12-01 2025-12-31'); assert.equal(o['Last 12 months'], '2025-02-01 2026-01-31');
   },
   'called-away calls are counted; long puts are not assignment exposure'() {
     const c = app();

@@ -65,29 +65,10 @@ function anChart(key, canvasId, config, hasData) {
 }
 
 // ── Filters ─────────────────────────────────────────────
-function anPopulateYears(all) {
-  const sel = document.getElementById('anYearSelect'); if (!sel) return;
-  const years = [...new Set(all.map(t => (t.closeDate || '').slice(0, 4)).filter(Boolean))].sort().reverse();
-  const cur = sel.value;
-  sel.innerHTML = '<option value="">All years</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
-  sel.value = years.includes(cur) ? cur : '';
-}
-function anReadFilters() {
-  const yr = document.getElementById('anYearSelect').value;
-  const s = document.getElementById('anDateStart').value, e = document.getElementById('anDateEnd').value;
-  if (yr && !s && !e) { an.start = `${yr}-01-01`; an.end = `${yr}-12-31`; }
-  else { an.start = s || null; an.end = e || null; }
-}
-function onAnalyticsFilter(src) {
-  // Picking a year clears manual dates (and vice-versa) so the two never fight.
-  if (src === 'year') { document.getElementById('anDateStart').value = ''; document.getElementById('anDateEnd').value = ''; }
-  else if (src === 'dates') document.getElementById('anYearSelect').value = '';
-  anReadFilters(); tblResetPage(AN_BREAK_TBL); renderAnalytics();
-}
-function resetAnalyticsFilter() {
-  document.getElementById('anYearSelect').value = '';
-  document.getElementById('anDateStart').value = ''; document.getElementById('anDateEnd').value = '';
-  an.start = an.end = null; tblResetPage(AN_BREAK_TBL); renderAnalytics();
+function onAnalyticsFilter() {
+  an.start = document.getElementById('anDateStart').value || null;
+  an.end = document.getElementById('anDateEnd').value || null;
+  tblResetPage(AN_BREAK_TBL); renderAnalytics();
 }
 function setAnInst(v, btn) {
   an.inst = v;
@@ -105,7 +86,6 @@ function setAnTab(v) {
 function renderAnalytics() {
   const root = document.getElementById('view-analytics'); if (!root) return;
   const all = anInstrumentTrades();
-  anPopulateYears(all);
   const trades = anRangeTrades(all);
   const hasAny = all.length > 0;
   document.getElementById('anEmpty').hidden = hasAny;

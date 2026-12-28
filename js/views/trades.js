@@ -31,34 +31,17 @@ function tradeWashIds() {
 tblRegister(TRADE_TBL, () => renderTradeTable(), { sortKey: 'date', sortDir: 'desc', pageSize: 50 });
 
 function applyTradeFilter() {
-  const yr = document.getElementById('tradeYearSelect').value;
-  const s  = document.getElementById('tradeDateStart').value;
-  const e  = document.getElementById('tradeDateEnd').value;
-  if (yr) { tradeDateStart = `${yr}-01-01`; tradeDateEnd = `${yr}-12-31`; }
-  else    { tradeDateStart = s || null; tradeDateEnd = e || null; }
-  updateTradeFilterLabel();
+  tradeDateStart = document.getElementById('tradeDateStart').value || null;
+  tradeDateEnd = document.getElementById('tradeDateEnd').value || null;
   tblResetPage(TRADE_TBL);
   renderTradeTable();
 }
 
 function resetTradeFilter() {
-  tradeDateStart = null; tradeDateEnd = null;
-  document.getElementById('tradeYearSelect').value = '';
-  document.getElementById('tradeDateStart').value  = '';
-  document.getElementById('tradeDateEnd').value    = '';
+  setPeriod('tradeDate');
   document.getElementById('tradeSearch').value = '';
   document.getElementById('tradeActionFilter').value = '';
-  updateTradeFilterLabel();
-  tblResetPage(TRADE_TBL);
-  renderTradeTable();
-}
-
-function updateTradeFilterLabel() {
-  const el = document.getElementById('tradeFilterLabel');
-  if (!el) return;
-  el.textContent = (tradeDateStart || tradeDateEnd)
-    ? `${tradeDateStart || '–'} to ${tradeDateEnd || '–'}`
-    : '';
+  applyTradeFilter();
 }
 
 /** Filter helper shared by the table and the CSV export. */

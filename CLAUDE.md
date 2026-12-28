@@ -57,6 +57,9 @@ call after any mutation to `db`.
 - `css/polish.css` loads last and defines the look; colours live only in `css/tokens.css`. Green/red mean P&L, brass means
   committed cash. The one font is Archivo (`vendor/fonts/`).
 - `js/analytics.js` — P&L/performance aggregation on top of `buildPositions()` output.
+- `js/date-presets.js` — the single Period menu built for every `<x>DateStart/End` or `<x>DateFrom/To` input pair. Views read
+  the inputs; code that sets a range calls `setPeriod('<x>Date', start, end)`. Do not add year menus or quick-range buttons.
+- When releasing, change `?v=` on the css/js links in `index.html` so browsers drop their saved copies.
 - `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, wash sales, advanced wash sales,
   reports, audit, import). Each exposes a `render<View>()` called from `main.js`.
 
