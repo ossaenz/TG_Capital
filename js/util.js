@@ -112,7 +112,12 @@ function closeModal(id) {
 document.addEventListener('keydown', e => {
   const top = _modalStack[_modalStack.length - 1];
   if (!top) return;
-  if (e.key === 'Escape') { e.preventDefault(); closeModal(top.id); return; }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    const cancel = document.querySelector(`#${top.id} [data-cancel]`);   // windows that ask before dropping unsaved text
+    if (cancel) cancel.click(); else closeModal(top.id);
+    return;
+  }
   if (e.key !== 'Tab') return;
   const m = document.getElementById(top.id);
   const f = [...m.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')]

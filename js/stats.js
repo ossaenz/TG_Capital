@@ -130,7 +130,8 @@ function tradeStrategy(t, idx) {
     openE = (idx.byDaySym.get(`${t.openDate}|${t.symbol}`) || []).find(e => opens.includes(e.action)) || null;
   }
   const inferred = (typeof _jtInferStrategy === 'function') ? _jtInferStrategy(t) : null;
-  return (closeE && closeE.strategy) || (openE && openE.strategy) || inferred || 'Unassigned';
+  const yours = [closeE, openE].find(e => e && e.strategyBy === 'you' && e.strategy);   // a guess made at import never beats the trader's choice
+  return (yours && yours.strategy) || (closeE && closeE.strategy) || (openE && openE.strategy) || inferred || 'Unassigned';
 }
 
 /** Map<'YYYY-MM-DD', {pnl, n, wins, losses, trades:[...]}> for the calendar. */

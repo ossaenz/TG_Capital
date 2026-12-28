@@ -168,7 +168,7 @@ function sanitizeDB(rawDB) {
     const j = { ...e };
     for (const k of ['quantity', 'price', 'strike']) if (k in j) j[k] = _numOrNull(j[k]);
     for (const k of ['date', 'symbol', 'underlying', 'action', 'expiry', 'instrument', 'optionType']) if (k in j) j[k] = _stripMarkup(j[k]);
-    return j;
+    return cleanJournalFields(j);
   });
   next.version = 4;
   return next;
@@ -200,7 +200,7 @@ function mergeDatabases(localDB, remoteDB) {
 
   const journalEntries = [...(right.journalEntries || []), ...(left.journalEntries || [])];
   const byId = new Map();
-  for (const j of journalEntries) if (j && j.id) byId.set(j.id, byId.has(j.id) ? newerEntry(j, byId.get(j.id)) : j);
+  for (const j of journalEntries) if (j && j.id) byId.set(j.id, byId.has(j.id) ? mergeJournalEntry(j, byId.get(j.id)) : j);
   merged.journalEntries = [...byId.values()];
 
   return merged;

@@ -12,6 +12,7 @@ const VIEW_RENDER = {
   trades: () => renderTradeTable(),
   journal: () => renderJournal(),
   'journal-report': () => renderJournalReport(),
+  cpa: () => renderCpaPackage(),
   reports: () => renderReports(),
   washsales: () => renderWashSales(),
   import: () => { renderImportHistory(); renderManualTradeList(); },

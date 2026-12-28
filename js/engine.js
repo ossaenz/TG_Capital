@@ -14,6 +14,9 @@ function readTdaRemoval(t, all) {
   return { ...t, action: 'Assigned', date: stock ? stock.date : lastDay };
 }
 
+/** 'LT' when held more than one year, else 'ST'. Dates are YYYY-MM-DD. */
+function taxTerm(acquired, sold) { return sold > (Number(acquired.slice(0, 4)) + 1) + acquired.slice(4) ? 'LT' : 'ST'; }
+
 function buildPositions() {
   // Opens must always sort before closes on the same date
   const ACTION_ORDER = {
@@ -63,12 +66,14 @@ function buildPositions() {
   // with its quantity, so a lot closed in several pieces hands out its premium exactly once.
   function takeOptionLots(lots, wanted) {
     let remaining = wanted, openCredit = 0, openFeesAlloc = 0, openDateFirst = null, priceWtd = 0, matchedTotal = 0;
+    const taken = [];   // one item per opening order used: { txnId, date, qty, amount }
     while (remaining > 0 && lots.length > 0) {
       const lot = lots[0];
       const matched = Math.min(lot.qty, remaining);
       if (!(matched > 0)) { lots.shift(); continue; }
       const amount = lot.openAmount * matched / lot.qty, fees = lot.openFees * matched / lot.qty;
       openCredit += amount; openFeesAlloc += fees;
+      taken.push({ txnId: lot.txn.id, date: lot.txn.date, qty: matched, amount });
       priceWtd += lot.openPrice * matched;
       matchedTotal += matched;
       if (!openDateFirst) openDateFirst = lot.txn.date;
@@ -76,7 +81,7 @@ function buildPositions() {
       remaining -= matched;
       if (lot.qty <= 0) lots.shift();
     }
-    return { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice: matchedTotal > 0 ? priceWtd / matchedTotal : 0, matchedTotal };
+    return { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice: matchedTotal > 0 ? priceWtd / matchedTotal : 0, matchedTotal, taken };
   }
 
   function recordUnmatched(t, reason, qty = Math.abs(t.quantity || 0)) {
@@ -154,7 +159,7 @@ function buildPositions() {
       const k = t.symbol;
       const lots = openLots[k] || [];
       const wanted = Math.abs(t.quantity || 0);
-      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal, taken } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this close'); continue; }
       if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
@@ -181,7 +186,7 @@ function buildPositions() {
         closeFees,
         grossPnl, fees: totalFees,
         netPnl: grossPnl,                  // Amount is already net of fees — no double-subtract
-        via: 'closed', closeAction: t.action, closeTxn: t,
+        via: 'closed', closeAction: t.action, closeTxn: t, lots: taken,
       });
     }
 
@@ -190,7 +195,7 @@ function buildPositions() {
       const k = t.symbol;
       const lots = openLots[k] || [];
       const wanted = Math.abs(t.quantity || 1);
-      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal, taken } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this expiry'); continue; }
       if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
@@ -210,7 +215,7 @@ function buildPositions() {
         closeCost: 0, closeFees: 0,
         grossPnl, fees: totalFees,
         netPnl: grossPnl,                  // Amount already net of fees
-        via: 'expired', closeAction: 'Expired', closeTxn: t,
+        via: 'expired', closeAction: 'Expired', closeTxn: t, lots: taken,
       });
     }
 
@@ -219,7 +224,7 @@ function buildPositions() {
       const k = t.symbol;
       const lots = openLots[k] || [];
       const wanted = Math.abs(t.quantity || 1);
-      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal, taken } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this assignment'); continue; }
       if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
@@ -278,7 +283,7 @@ function buildPositions() {
         fees: totalFees,
         netPnl: basisDeferred ? 0 : grossPnl,      // deferred: realized later, via the stock sale's netPnl instead
         basisDeferred, deferredSellId,
-        via: t.optionType === 'call' ? 'exercised' : 'assigned', closeAction: 'Assigned', closeTxn: t,
+        via: t.optionType === 'call' ? 'exercised' : 'assigned', closeAction: 'Assigned', closeTxn: t, lots: taken,
       });
     }
 
@@ -301,7 +306,7 @@ function buildPositions() {
       }
 
       const wanted = Math.abs(t.quantity || 1);
-      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal } = takeOptionLots(lots, wanted);
+      const { openCredit, openFeesAlloc, openDateFirst, avgOpenPrice, matchedTotal, taken } = takeOptionLots(lots, wanted);
 
       if (matchedTotal <= 0) { recordUnmatched(t, 'no open lot for this called-away call'); continue; }
       if (wanted - matchedTotal > 1e-6) recordUnmatched(t, 'only part of this quantity has an open lot', wanted - matchedTotal);
@@ -323,7 +328,7 @@ function buildPositions() {
         grossPnl: deferred ? 0 : openCredit, fees: openFeesAlloc,
         netPnl: deferred ? 0 : openCredit,
         basisDeferred: deferred, deferredSellId,   // premium realized via the stock sale instead
-        via: 'exercised', closeAction: 'Exercised', closeTxn: t,
+        via: 'exercised', closeAction: 'Exercised', closeTxn: t, lots: taken,
       });
     }
 
@@ -347,6 +352,7 @@ function buildPositions() {
       const lots = stockLots[k];   // oldest first (FIFO), the broker's default cost-basis method
       let remaining = Math.abs(t.quantity || 0);
       let totalCost = 0, openFeesAlloc = 0, openDateFirst = null, matchedTotal = 0;
+      const taken = [];
 
       while (remaining > 0 && lots.length > 0) {
         const lot          = lots[0];
@@ -354,6 +360,7 @@ function buildPositions() {
         const frac         = matched / lot.qty;
         const perShareCost = lot.costBasis / lot.qty;
         totalCost    += perShareCost * matched;
+        taken.push({ txnId: lot.txn.id, date: lot.txn.date, qty: matched, amount: -perShareCost * matched });
         openFeesAlloc+= lot.openFees * frac;
         matchedTotal += matched;
         if (!openDateFirst) openDateFirst = lot.txn.date;
@@ -393,7 +400,7 @@ function buildPositions() {
         closeCost: proceeds, closeFees: closeFeesAlloc, callPremium,
         grossPnl, fees: totalFees,
         netPnl: grossPnl,                  // Amount already net of fees
-        via: 'sold', closeAction: 'Sell', closeTxn: t,
+        via: 'sold', closeAction: 'Sell', closeTxn: t, lots: taken,
       });
     }
   }
@@ -413,7 +420,7 @@ function buildPositions() {
         openPrice: lot.openPrice,
         avgCost: lot.openAmount / lot.qty,
         premiumRcvd: t.direction === 'short' ? Math.abs(lot.openAmount) : 0,
-        openFees: lot.openFees, status: 'open',
+        openFees: lot.openFees, status: 'open', openTxn: lot.txn,
       });
     }
   }
@@ -428,7 +435,7 @@ function buildPositions() {
         openDate: lot.txn.date, expiry: null, strike: null,
         openPrice: lot.openPrice,
         avgCost: lot.qty > 0 ? lot.costBasis / lot.qty : 0,
-        premiumRcvd: 0, openFees: lot.openFees, status: 'open',
+        premiumRcvd: 0, openFees: lot.openFees, status: 'open', openTxn: lot.txn,
       });
     }
   }
@@ -448,8 +455,7 @@ function buildPositions() {
     if (ct.basisDeferred) { ct.term = 'Deferred'; ct.grossPnl = 0; continue; }
     ct.grossPnl = (ct.netPnl || 0) + (ct.fees || 0);
     if (!ct.openDate) { ct.term = ''; continue; }
-    const lt = new Date(ct.openDate); lt.setFullYear(lt.getFullYear() + 1);
-    ct.term = (ct.instrument === 'option' && ct.openCredit > 0) ? 'ST' : (new Date(ct.closeDate) > lt ? 'LT' : 'ST');
+    ct.term = (ct.instrument === 'option' && ct.openCredit > 0) ? 'ST' : taxTerm(ct.openDate, ct.closeDate);
   }
 
   // Journal rows with a symbol that don't net to zero per symbol/day (paired in/out rows are no-ops).

@@ -21,7 +21,7 @@ brokerage (Schwab) transactions and adds an Ollama-backed AI chat layer on top o
   `docker compose up` (see `local/docker-compose.yml` / `local/Dockerfile`). It serves the new dashboard at `/`
   and a cloned copy of the main webapp at `/app` (built by copying `index.html`, `js/`, `css/` into the
   container — see Dockerfile). Requires `better-sqlite3` (native module, needs python3/make/g++ to build).
-- Tests: `node tests/regression.test.js` (P&L math, FIFO lots, expiry ladder, dedupe, Drive merge). No lint config.
+- Tests: `node tests/regression.test.js` (P&L math, FIFO lots, expiry ladder, dedupe, Drive merge, journal history, tax lines). No lint config.
 
 ## Config and secrets
 
@@ -42,7 +42,7 @@ API for the main app; persistence is local-file (File System Access API) or Goog
 `README.md`).
 
 Script load order in `index.html` matters because everything is global (no modules, no imports):
-`storage.js` → `parsing.js` → `engine.js` → `analytics.js` → `charts.js` → per-view scripts
+`journal-record.js` → `storage.js` → `parsing.js` → `engine.js` → `analytics.js` → `charts.js` → per-view scripts
 (`js/views/*.js`) → `main.js`. `main.js` is the router: `showView(id)` swaps the active
 `.view` and calls that view's `render*()` function; `refreshAll()` re-renders everything and is the thing to
 call after any mutation to `db`.
@@ -57,10 +57,14 @@ call after any mutation to `db`.
 - `css/polish.css` loads last and defines the look; colours live only in `css/tokens.css`. Green/red mean P&L, brass means
   committed cash. The one font is Archivo (`vendor/fonts/`).
 - `js/analytics.js` — P&L/performance aggregation on top of `buildPositions()` output.
+- `js/journal-record.js` — what the trader wrote. Plans sit on the opening order's journal entry, reviews on the closing one
+  (`tradeRecord()`). Change journal text only through `journalSet()`: it records the date and the earlier text. App-written
+  notes ("Auto-note: …") and guessed strategies never count as the trader's. Entries with a `kind` (`day` work log, `tax`
+  1099-B figures) are not orders: skip them when listing orders. `cpaPackage()` holds the numbers for `js/views/cpa.js`.
 - `js/date-presets.js` — the single Period menu built for every `<x>DateStart/End` or `<x>DateFrom/To` input pair. Views read
   the inputs; code that sets a range calls `setPeriod('<x>Date', start, end)`. Do not add year menus or quick-range buttons.
 - When releasing, change `?v=` on the css/js links in `index.html` so browsers drop their saved copies.
-- `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, wash sales, advanced wash sales,
+- `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, journal report, CPA package, wash sales, advanced wash sales,
   reports, audit, import). Each exposes a `render<View>()` called from `main.js`.
 
 ## Architecture — local companion (`local/`)

@@ -3,8 +3,9 @@
 // ════════════════════════════════════════════════════════
 let currentJournalEntry = null;
 let journalChartInstance = null;
-let journalViewMode = 'entries'; // 'entries' | 'trades'
-let currentTradeEntry = null;    // { trade, closeEntry, openEntry }
+let journalViewMode = 'trades';  // 'trades' | 'days' | 'entries'
+let currentTradeEntry = null;    // { row, shots }: the trade open in the window and its unsaved screenshots
+let journalShotDraft = [];       // unsaved screenshots in the order window
 
 const JOURNAL_OPEN_ACTIONS  = ['Sell to Open', 'Buy to Open', 'Buy'];
 const JOURNAL_CLOSE_ACTIONS = ['Buy to Close', 'Sell to Close', 'Expired', 'Assigned', 'Exercised', 'Sell'];
@@ -72,9 +73,8 @@ function inferStrategy(entry) {
 // These three outcomes are mechanical (the broker/counterparty decided, not the trader), so unlike
 // a manual close there's rarely anything to say — auto-fill a factual note from the matched
 // closedTrades record so the entry isn't left blank forever. Never overwrites a note the user wrote.
-function _autoNoteForOutcome(entry) {
+function _autoNoteForOutcome(entry, closedTrades) {
   if (!['Expired', 'Assigned', 'Exercised'].includes(entry.action)) return null;
-  const { closedTrades } = buildPositions();
   const trade = closedTrades.find(ct => ct.closeTxn && ct.closeTxn.id === entry.transactionId);
   if (!trade || !['expired', 'assigned', 'exercised'].includes(trade.via)) return null;
 
@@ -101,35 +101,37 @@ function _autoNoteForOutcome(entry) {
 
 function switchJournalView(mode) {
   journalViewMode = mode;
-  document.getElementById('jvBtnEntries')?.classList.toggle('active', mode === 'entries');
-  document.getElementById('jvBtnTrades')?.classList.toggle('active',  mode === 'trades');
-  const fe = document.getElementById('jvFilterEntries');
-  const ft = document.getElementById('jvFilterTrades');
-  if (fe) fe.style.display = mode === 'entries' ? 'flex' : 'none';
-  if (ft) ft.style.display = mode === 'trades'  ? 'flex' : 'none';
+  for (const [m, btn, box] of [['trades', 'jvBtnTrades', 'jvTrades'], ['days', 'jvBtnDays', 'jvDays'], ['entries', 'jvBtnEntries', 'jvEntries']]) {
+    document.getElementById(btn).classList.toggle('active', mode === m);
+    document.getElementById(btn).setAttribute('aria-pressed', mode === m);
+    document.getElementById(box).hidden = mode !== m;
+  }
   renderJournal();
 }
 
 function renderJournal() {
   // Backfill strategy and mechanical-outcome notes on entries that don't have them yet
   let backfilled = 0;
+  const { closedTrades } = buildPositions();
   for (const e of db.journalEntries) {
+    if (e.kind) continue;
     if (!e.strategy) {
       const s = inferStrategy(e);
       if (s) { e.strategy = s; backfilled++; }
     } else if (e.strategy === 'Stock Buy' || e.strategy === 'Stock Sale') {
       // Earlier imports labelled assignment / called-away share legs as plain buys/sales.
-      const s = _detectAssignmentStrategy(e);
+      const s = e.strategyBy === 'you' ? null : _detectAssignmentStrategy(e);
       if (s) { e.strategy = s; backfilled++; }
     }
     if (!e.notes) {
-      const n = _autoNoteForOutcome(e);
+      const n = _autoNoteForOutcome(e, closedTrades);
       if (n) { e.notes = n; backfilled++; }
     }
   }
   if (backfilled > 0) saveDB(db);
-  if (journalViewMode === 'trades') { renderJournalTrades(); return; }
-  _renderJournalEntries();
+  if (journalViewMode === 'trades') renderJournalTrades();
+  else if (journalViewMode === 'days') renderJournalDays();
+  else _renderJournalEntries();
 }
 
 function resetJournalFilter() {
@@ -148,6 +150,7 @@ function _renderJournalEntries() {
   const sortBy = document.getElementById('journalSort')?.value || 'date-desc';
 
   let filtered = db.journalEntries.filter(e => {
+    if (e.kind) return false;
     const date = e.date || '';
     if (dateStart && date < dateStart) return false;
     if (dateEnd && date > dateEnd) return false;
@@ -232,103 +235,107 @@ function _renderJournalEntries() {
 // TRADES VIEW — paired round-trips from closedTrades
 // ════════════════════════════════════════════════════════
 
-function renderJournalTrades() {
-  const { closedTrades } = buildPositions();
+const JT_TBL = 'journalTrades';
+tblRegister(JT_TBL, () => renderJournalTrades());
 
-  const search     = (document.getElementById('jtSearch')?.value    || '').toUpperCase();
-  const dateStart  = document.getElementById('jtDateStart')?.value  || '';
-  const dateEnd    = document.getElementById('jtDateEnd')?.value    || '';
-  const closeType  = document.getElementById('jtCloseType')?.value  || '';
-  const instrument = document.getElementById('jtInstrument')?.value || '';
-  const sortBy     = document.getElementById('jtSort')?.value       || 'date-desc';
-
-  let trades = closedTrades.filter(t => {
-    if (dateStart && (t.closeDate || '') < dateStart) return false;
-    if (dateEnd   && (t.closeDate || '') > dateEnd)   return false;
-    if (search) {
-      const sym = (t.underlying || t.symbol || '').toUpperCase();
-      if (!sym.includes(search)) return false;
-    }
-    if (closeType  && t.via !== closeType)                               return false;
-    if (instrument === 'option' && t.instrument !== 'option')            return false;
-    if (instrument === 'stock'  && t.instrument === 'option')            return false;
-    return true;
-  });
-
-  if      (sortBy === 'date-desc')  trades.sort((a, b) => (b.closeDate||'').localeCompare(a.closeDate||''));
-  else if (sortBy === 'date-asc')   trades.sort((a, b) => (a.closeDate||'').localeCompare(b.closeDate||''));
-  else if (sortBy === 'pnl-best')   trades.sort((a, b) => (b.netPnl||0) - (a.netPnl||0));
-  else if (sortBy === 'pnl-worst')  trades.sort((a, b) => (a.netPnl||0) - (b.netPnl||0));
-  else if (sortBy === 'symbol')     trades.sort((a, b) => (a.underlying||a.symbol||'').localeCompare(b.underlying||b.symbol||''));
-  else if (sortBy === 'days')       trades.sort((a, b) => _jtDays(b) - _jtDays(a));
-
-  window._jtTrades = trades;
-
-  const container = document.getElementById('journalContainer');
-  if (trades.length === 0) {
-    container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text2);padding:40px;">No completed trades found.</div>';
-    return;
+/** Every closed trade, plus open lots grouped by contract and opening day, each with its journal record. */
+function _jtRows() {
+  const pos = buildPositions(), idx = journalIndex(), open = new Map();
+  for (const p of pos.openPositions) {
+    const k = p.symbol + '|' + p.openDate, lot = { txnId: p.openTxn.id, date: p.openTxn.date, qty: p.qty };
+    const g = open.get(k) || open.set(k, { ...p, open: true, qty: 0, lots: [] }).get(k);
+    g.qty += p.qty; g.lots.push(lot);
   }
-
-  container.innerHTML = trades.map((trade, idx) => {
-    const sym      = trade.underlying || trade.symbol;
-    const pnl      = trade.netPnl || 0;
-    const pnlColor = pnl >= 0 ? 'var(--green)' : 'var(--red)';
-    const pnlSign  = pnl >= 0 ? '+' : '';
-    const days     = _jtDays(trade);
-
-    const viaLabel = trade.via === 'expired' ? 'Expired' : trade.via === 'assigned' ? 'Assigned' : trade.via === 'exercised' ? 'Called Away' : 'Closed';
-    const viaBg    = trade.via === 'expired'  ? 'var(--bg3)'  : trade.via === 'assigned' ? '#3c2c13'      : trade.via === 'exercised' ? '#1f2c1f'        : 'var(--accent-dim)';
-    const viaColor = trade.via === 'expired'  ? 'var(--text2)': trade.via === 'assigned' ? 'var(--amber)' : trade.via === 'exercised' ? 'var(--green)'   : 'var(--accent)';
-
-    const optDetail = trade.instrument === 'option'
-      ? `${(trade.optionType||'').toUpperCase()} · $${trade.strike} · exp ${trade.expiry}`
-      : `${trade.qty} share${trade.qty !== 1 ? 's' : ''}`;
-
-    const strategy = _jtInferStrategy(trade);
-    const closeEntry = _jtFindCloseEntry(trade);
-    const openEntry  = _jtFindOpenEntry(trade);
-    const noteText   = closeEntry?.notes || openEntry?.notes || '';
-    const notePreview = noteText.slice(0, 80);
-    const shots = (closeEntry?.screenshots?.length || 0) + (openEntry?.screenshots?.length || 0);
-
-    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;cursor:pointer;transition:border-color 0.15s;" onclick="openTradeEntry(${idx})" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
-        <div>
-          <div style="font-family:var(--mono);font-weight:700;font-size:15px;color:var(--accent);">${sym}</div>
-          <div style="font-size:11px;color:var(--text2);margin-top:2px;">${optDetail}</div>
-        </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-          ${strategy ? `<span style="background:var(--accent-dim);color:var(--accent);padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700;">${esc(strategy)}</span>` : ''}
-          <span style="background:${viaBg};color:${viaColor};padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700;">${viaLabel}</span>
-        </div>
-      </div>
-
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text1);">
-        <span>${trade.openDate || '—'}</span>
-        <span style="color:var(--text2);">→</span>
-        <span>${trade.closeDate || '—'}</span>
-        ${days !== null ? `<span style="background:var(--bg3);border:1px solid var(--border);padding:1px 6px;border-radius:3px;font-family:var(--mono);font-size:11px;color:var(--text2);">${days}d</span>` : ''}
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:12px;color:var(--text1);margin-bottom:10px;">
-        <div><span style="color:var(--text2);">Entry</span> <span style="font-family:var(--mono);">$${(trade.openPrice||0).toFixed(2)}</span></div>
-        <div><span style="color:var(--text2);">Exit</span>  <span style="font-family:var(--mono);">$${(trade.closePrice||0).toFixed(2)}</span></div>
-        <div><span style="color:var(--text2);">Qty</span>   <span style="font-family:var(--mono);">${trade.qty}</span></div>
-        <div><span style="color:var(--text2);">P&amp;L</span>   <span style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${pnlSign}$${Math.abs(pnl).toFixed(2)}</span></div>
-      </div>
-
-      <div style="border-top:1px solid var(--border);padding-top:8px;font-size:11px;color:var(--text2);line-height:1.4;max-height:38px;overflow:hidden;">
-        ${notePreview ? esc(notePreview) + (noteText.length > 80 ? '…' : '') : '<em style="opacity:0.6;">No notes — click to add</em>'}
-      </div>
-      ${shots > 0 ? `<div style="margin-top:6px;font-size:11px;color:var(--accent);">📸 ${shots} screenshot${shots !== 1 ? 's' : ''}</div>` : ''}
-    </div>`;
-  }).join('');
+  return [...open.values(), ...pos.closedTrades].map(t => {
+    const r = tradeRecord(t, idx);
+    return { t, r, date: t.closeDate || t.openDate || '', needs: t.open ? (r.planned ? '' : 'plan') : (r.reviewed ? '' : 'review') };
+  });
 }
 
-function _jtDays(trade) {
-  if (!trade.openDate || !trade.closeDate) return null;
-  return Math.round((new Date(trade.closeDate) - new Date(trade.openDate)) / 86400000);
+function _jtContract(t) {
+  if (t.instrument !== 'option') return `${+(+t.qty).toFixed(4)} share${t.qty === 1 ? '' : 's'}`;
+  return `${+(+t.qty).toFixed(4)} × $${t.strike} ${t.optionType}, expires ${t.expiry}`;
+}
+const JT_VIA = { expired: 'Expired', assigned: 'Assigned', exercised: 'Called away', sold: 'Sold', closed: 'Closed' };
+
+function _jtStatus({ t, r, needs }) {
+  if (needs) return `<span class="jr-need">${needs === 'plan' ? 'Needs a plan' : 'Needs review'}</span>`;
+  return t.open ? 'Plan written' : r.planned ? 'Plan and review' : 'Reviewed, no plan';
+}
+
+function renderJournalTrades() {
+  const val = id => document.getElementById(id).value;
+  const search = val('jtSearch').trim().toUpperCase(), start = val('jtDateStart'), end = val('jtDateEnd');
+  const how = val('jtCloseType'), inst = val('jtInstrument'), status = val('jtStatus'), sortBy = val('jtSort');
+  const inView = _jtRows().filter(({ t, date }) =>
+    (!start || date >= start) && (!end || date <= end)
+    && (!search || (t.symbol || '').toUpperCase().includes(search) || (t.underlying || '').toUpperCase().includes(search))
+    && (!how || (how === 'open' ? t.open : t.via === how))
+    && (!inst || (inst === 'option') === (t.instrument === 'option')));
+
+  const open = inView.filter(x => x.t.open), closed = inView.filter(x => !x.t.open), needs = k => inView.filter(x => x.needs === k).length;
+  document.getElementById('jtSummary').innerHTML = [
+    ['Closed trades reviewed', `${closed.length - needs('review')} of ${closed.length}`, 'review', needs('review')],
+    ['Open positions with a plan', `${open.length - needs('plan')} of ${open.length}`, 'plan', needs('plan')],
+  ].map(([label, v, k, n]) => `<div class="stat"><div class="stat-l">${label}</div><div class="stat-v">${v}</div>
+    ${n ? `<button type="button" class="kpi-link" onclick="jtShow('${k}')">Show the ${n} that need${n === 1 ? 's' : ''} ${k === 'plan' ? 'a plan' : 'review'}</button>` : ''}</div>`).join('');
+
+  const rows = inView.filter(x => !status || (status === 'done' ? !x.needs : x.needs === status));
+  const by = {
+    'date-desc': (a, b) => b.date.localeCompare(a.date), 'date-asc': (a, b) => a.date.localeCompare(b.date),
+    'pnl-best': (a, b) => (b.t.netPnl ?? -Infinity) - (a.t.netPnl ?? -Infinity), 'pnl-worst': (a, b) => (a.t.netPnl ?? Infinity) - (b.t.netPnl ?? Infinity),
+    symbol: (a, b) => (a.t.symbol || '').localeCompare(b.t.symbol || ''), days: (a, b) => (b.t.holdDays || 0) - (a.t.holdDays || 0),
+  }[sortBy];
+  rows.sort(by);
+  const info = tblSlice(rows, JT_TBL);
+  window._jtTrades = info.rows;
+  document.querySelector('#jtTable tbody').innerHTML = info.rows.map((x, i) => {
+    const { t, r } = x;
+    return `<tr>
+      <td><button type="button" class="jr-open" onclick="openTradeEntry(${i})">${esc(t.underlying || t.symbol)}</button><div class="jr-sub">${esc(_jtContract(t))}</div></td>
+      <td>${esc(t.openDate || '—')}</td>
+      <td>${t.open ? 'Open' : `${esc(t.closeDate)}<div class="jr-sub">${JT_VIA[t.via] || ''}</div>`}</td>
+      <td class="r">${t.open || t.holdDays == null ? '—' : t.holdDays + 'd'}</td>
+      <td>${esc(r.strategy || '—')}${r.strategy && !r.strategyYours ? '<div class="jr-sub">App’s guess</div>' : ''}</td>
+      <td class="r">${t.open ? '—' : t.basisDeferred ? '<span class="jr-sub">In share cost</span>' : `<span class="pos ${pnlCls(t.netPnl)}">${fmtSigned(t.netPnl)}</span>`}</td>
+      <td>${_jtStatus(x)}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="jr-empty">No trades match these filters.</td></tr>';
+  document.getElementById('jtPager').innerHTML = tblPager(JT_TBL, info, 'trades');
+}
+
+function jtFilter() { tblResetPage(JT_TBL); renderJournalTrades(); }
+function jtShow(status) { document.getElementById('jtStatus').value = status; jtFilter(); }
+
+// ── Daily log: time and work that isn't tied to one trade ──
+function renderJournalDays() {
+  const date = document.getElementById('jdDate');
+  if (!date.value) { date.value = todayISO(); jdLoad(); }
+  const days = db.journalEntries.filter(e => e.kind === 'day').sort((a, b) => b.date.localeCompare(a.date));
+  document.querySelector('#jdTable tbody').innerHTML = days.map(e => {
+    const first = localISO(new Date(e.history?.[0]?.at || e.createdAt));
+    return `<tr><td><button type="button" class="jr-open" onclick="jdEdit(${jsq(e.date)})">${esc(e.date)}</button></td><td class="r">${jrHours(e.minutes)}</td>
+      <td class="jr-text">${esc(e.notes)}</td><td>${first === e.date ? 'Same day' : esc(first)}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="jr-empty">No days logged yet. Log the time you spend on research, orders and review.</td></tr>';
+}
+function jrHours(min) { return min ? `${+(min / 60).toFixed(2)} h` : '—'; }
+function jdLoad() {
+  const e = journalPage('day', document.getElementById('jdDate').value);
+  document.getElementById('jdHours').value = e?.minutes ? +(e.minutes / 60).toFixed(2) : '';
+  document.getElementById('jdNotes').value = e?.notes || '';
+}
+function jdEdit(date) { document.getElementById('jdDate').value = date; jdLoad(); document.getElementById('jdNotes').focus(); }
+function jdSave(ev) {
+  ev.preventDefault();
+  const date = document.getElementById('jdDate').value, hours = Number(document.getElementById('jdHours').value), notes = document.getElementById('jdNotes').value;
+  if (!date || date > todayISO()) { toast('Choose today or an earlier day.', 'warn'); return false; }
+  if (!(hours >= 0 && hours <= 24)) { toast('Hours must be between 0 and 24.', 'warn'); return false; }
+  if (!hours && !notes.trim() && !journalPage('day', date)) { toast('Enter the hours or what you worked on.', 'warn'); return false; }
+  journalSet(journalPage('day', date, true), { minutes: hours ? Math.round(hours * 60) : null, notes });
+  saveDB(db);
+  toast('Day saved.', 'ok', 1800);
+  renderJournalDays();
+  return false;
 }
 
 function _jtInferStrategy(trade) {
@@ -342,144 +349,97 @@ function _jtInferStrategy(trade) {
   return opt === 'put' ? 'Long Put' : opt === 'call' ? 'Long Call' : null;
 }
 
-function _jtFindCloseEntry(trade) {
-  if (!trade.closeTxn) return null;
-  return db.journalEntries.find(e => e.transactionId === trade.closeTxn.id) || null;
-}
+// ════════════════════════════════════════════════════════
+// TRADE WINDOW — plan, review, evidence and edit history of one trade
+// ════════════════════════════════════════════════════════
+const JR_INPUTS = { ...PLAN_FIELDS, ...REVIEW_FIELDS };
 
-function _jtFindOpenEntry(trade) {
-  // Prefer the user's explicit pairing (set from the journal entry popup) over the heuristic.
-  const closeEntry = _jtFindCloseEntry(trade);
-  if (closeEntry?.linkedOpenTransactionId) {
-    const linked = db.journalEntries.find(e => e.transactionId === closeEntry.linkedOpenTransactionId);
-    if (linked) return linked;
-  }
-  if (!trade.openDate || !trade.symbol) return null;
-  return db.journalEntries.find(e =>
-    e.date === trade.openDate && e.symbol === trade.symbol && JOURNAL_OPEN_ACTIONS.includes(e.action)
-  ) || null;
-}
-
-function openTradeEntry(idx) {
-  const trade = (window._jtTrades || [])[idx];
-  if (!trade) return;
-
-  const closeEntry = _jtFindCloseEntry(trade);
-  const openEntry  = _jtFindOpenEntry(trade);
-  currentTradeEntry = { trade, closeEntry, openEntry };
-
-  const sym      = trade.underlying || trade.symbol;
-  const pnl      = trade.netPnl || 0;
-  const pnlColor = pnl >= 0 ? 'var(--green)' : 'var(--red)';
-  const pnlSign  = pnl >= 0 ? '+' : '';
-  const days     = _jtDays(trade);
-  const strategy = _jtInferStrategy(trade);
-
-  const viaLabel     = trade.via === 'expired' ? 'Expired Worthless' : trade.via === 'assigned' ? 'Assigned' : trade.via === 'exercised' ? 'Called Away' : 'Closed';
-  const isCredit     = (trade.openCredit || 0) > 0;
-  const openActLabel = trade.instrument === 'option' ? (isCredit ? 'Sell to Open' : 'Buy to Open') : 'Buy';
-
+function openTradeEntry(i) {
+  const row = (window._jtTrades || [])[i];
+  if (!row) return;
+  const { t, r } = row, sym = t.underlying || t.symbol;
+  currentTradeEntry = { row, shots: [...((r.review || r.plan)?.screenshots || [])] };
   document.getElementById('tradeModalTitle').textContent = sym;
-  const optDetail = trade.instrument === 'option'
-    ? `${(trade.optionType||'').toUpperCase()} · $${trade.strike} · exp ${trade.expiry} · ${trade.qty} contract${trade.qty !== 1 ? 's' : ''} · ${viaLabel}`
-    : `${trade.qty} share${trade.qty !== 1 ? 's' : ''} · ${viaLabel}`;
-  document.getElementById('tradeModalSubtitle').textContent = optDetail;
-  document.getElementById('tradeModalPnl').innerHTML =
-    `<span style="color:${pnlColor};font-family:var(--mono);font-size:18px;font-weight:700;">${pnlSign}$${Math.abs(pnl).toFixed(2)}</span>` +
-    (trade.basisDeferred ? `<div style="font-size:11px;color:var(--text2);text-align:right;margin-top:2px;">premium $${(trade.openCredit||0).toFixed(2)} → stock cost basis</div>` : '');
+  document.getElementById('tradeModalSubtitle').textContent = _jtContract(t);
 
-  document.getElementById('tradeTimeline').innerHTML = `
-    <div style="font-size:11px;color:var(--text2);font-weight:700;margin-bottom:14px;">Trade Timeline</div>
-    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:6px;">
-      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:3px;">
-        <div style="width:10px;height:10px;border-radius:50%;background:var(--accent);"></div>
-        ${days !== null ? `<div style="width:2px;flex:1;min-height:28px;background:var(--border);margin:4px 0;"></div>` : ''}
-      </div>
-      <div style="flex:1;">
-        <div style="font-size:11px;color:var(--text2);">Open · ${trade.openDate || '—'}</div>
-        <div style="font-size:13px;color:var(--text0);font-weight:600;margin-top:1px;">${openActLabel} <span style="font-family:var(--mono);">@ $${(trade.openPrice||0).toFixed(2)}</span></div>
-      </div>
-    </div>
-    ${days !== null ? `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-      <div style="width:10px;flex-shrink:0;text-align:center;font-size:14px;color:var(--text2);">⋮</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--text2);">${days} day${days !== 1 ? 's' : ''} held</div>
-    </div>` : ''}
-    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:16px;">
-      <div style="width:10px;height:10px;border-radius:50%;background:${pnl >= 0 ? 'var(--green)' : 'var(--red)'};flex-shrink:0;margin-top:3px;"></div>
-      <div style="flex:1;">
-        <div style="font-size:11px;color:var(--text2);">Close · ${trade.closeDate || '—'}</div>
-        <div style="font-size:13px;color:var(--text0);font-weight:600;margin-top:1px;">${trade.closeAction || viaLabel} <span style="font-family:var(--mono);">@ $${(trade.closePrice||0).toFixed(2)}</span></div>
-      </div>
-    </div>
-    <div style="border-top:1px solid var(--border);padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:var(--text1);">
-      <div><span style="color:var(--text2);">Open P&amp;L:</span> <span style="font-family:var(--mono);">${isCredit ? '+' : '−'}$${Math.abs(trade.openCredit||0).toFixed(2)}</span></div>
-      <div><span style="color:var(--text2);">Close cost:</span> <span style="font-family:var(--mono);">$${Math.abs(trade.closeCost||0).toFixed(2)}</span></div>
-      <div><span style="color:var(--text2);">Fees:</span> <span style="font-family:var(--mono);">$${(trade.fees||0).toFixed(2)}</span></div>
-      <div><span style="color:var(--text2);">Net P&amp;L:</span> <span style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${pnlSign}$${pnl.toFixed(2)}</span></div>
-    </div>
-    ${strategy ? `<div style="margin-top:10px;"><span style="background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:3px;font-size:11px;font-weight:700;">${esc(strategy)}</span></div>` : ''}
-  `;
+  const premium = t.instrument === 'option' && t.openCredit > 0;
+  const facts = t.open
+    ? [['Opened', t.openDate], ['Entry price', fmt$(t.openPrice)], ['Status', 'Open']]
+    : [['Opened', `${t.openDate} at ${fmt$(t.openPrice)}`], [JT_VIA[t.via] || 'Closed', t.closeDate + (['closed', 'sold'].includes(t.via) ? ` at ${fmt$(t.closePrice)}` : '')],
+       ['Held', t.holdDays == null ? '—' : `${t.holdDays} day${t.holdDays === 1 ? '' : 's'}`], [premium ? 'Premium received' : 'Cost', fmt$(Math.abs(t.openCredit || 0))], ['Fees', fmt$(t.fees || 0)]];
+  const result = t.open ? '' : t.basisDeferred
+    ? `<p>No gain or loss yet. The premium moved into the ${t.via === 'assigned' ? 'cost of the shares you bought' : 'sale of the shares'}.</p>`
+    : `<div class="jr-result pos ${pnlCls(t.netPnl)}">${fmtSigned(t.netPnl)}</div>`;
+  document.getElementById('tradeFacts').innerHTML = result + '<dl class="jr-facts">' + facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('') + '</dl>'
+    + (r.autoNote ? `<p class="jr-sub">Written by the app: ${esc(r.autoNote.replace('Auto-note: ', ''))}</p>` : '');
 
-  // Strategy selector
-  const predefined = JOURNAL_STRATEGIES;
-  const stratShow = closeEntry?.strategy || openEntry?.strategy || strategy || '';
-  const tStratEl  = document.getElementById('tradeStrategy');
-  const tCustomEl = document.getElementById('tradeStrategyCustom');
-  if (stratShow && predefined.includes(stratShow)) {
-    tStratEl.value = stratShow; tCustomEl.style.display = 'none';
-  } else if (stratShow) {
-    tStratEl.value = 'Other'; tCustomEl.value = stratShow; tCustomEl.style.display = 'block';
-  } else {
-    tStratEl.value = ''; tCustomEl.style.display = 'none';
-  }
+  for (const k of Object.keys(JR_INPUTS)) document.getElementById('tj_' + k).value = (k in PLAN_FIELDS ? r.plan : r.review)?.[k] ?? '';
+  document.getElementById('tradeReviewPart').hidden = !!t.open;
+  document.getElementById('tradePlanHint').textContent = t.open
+    ? 'Write this before or when you enter. The date you save it is recorded.'
+    : 'This trade is closed. A plan added now is recorded as written afterwards.';
+  document.getElementById('tradeNotes').value = t.open ? noteParts(r.plan).own : r.notes;
+  const openNote = document.getElementById('tradeOpenNote');
+  openNote.hidden = t.open || !r.openNote;
+  openNote.textContent = r.openNote ? 'Note on the opening order: ' + r.openNote : '';
 
-  // Open-leg notes (read-only)
-  const openNoteBlock = document.getElementById('tradeOpenNoteBlock');
-  const openNoteEl    = document.getElementById('tradeOpenNote');
-  if (openEntry?.notes) {
-    openNoteEl.textContent = openEntry.notes;
-    openNoteBlock.style.display = '';
-  } else {
-    openNoteBlock.style.display = 'none';
-  }
+  const strat = document.getElementById('tradeStrategy'), custom = document.getElementById('tradeStrategyCustom'), known = JOURNAL_STRATEGIES.includes(r.strategy);
+  strat.value = known ? r.strategy : r.strategy ? 'Other' : '';
+  custom.value = known ? '' : r.strategy;
+  custom.hidden = strat.value !== 'Other';
+  document.getElementById('tradeStrategyHint').textContent = r.strategy && !r.strategyYours ? 'The app guessed this. Saving confirms it as yours.' : '';
 
-  document.getElementById('tradeNotes').value = closeEntry?.notes || '';
+  document.getElementById('tradeHistory').innerHTML = journalHistoryHtml([r.plan, r.review]) || '<p class="jr-sub">Nothing written yet.</p>';
   _renderTradeScreenshots();
-  _fetchTradeChart(sym, trade.openDate, trade.openPrice, trade.closeDate, trade.closePrice);
-
-  document.getElementById('tradeModal').style.display = 'block';
+  currentTradeEntry.saved = _tradeFormText();
+  openModal('tradeModal');
   document.addEventListener('paste', handleTradePaste);
+  _fetchTradeChart(sym, t.openDate, t.openPrice, t.closeDate || todayISO(), t.closePrice);
 }
 
+/** Dated list of everything written on these entries, oldest first, with the text each change replaced. */
+function journalHistoryHtml(entries) {
+  const items = [...new Set(entries.filter(Boolean))].flatMap(e => e.history || []).sort((a, b) => a.at.localeCompare(b.at));
+  return items.length ? '<ol class="jr-history">' + items.map(h => `<li><time>${esc(new Date(h.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }))}</time>
+    ${JOURNAL_FIELDS[h.field]} ${h.from ? `changed. Before: <q>${esc(h.from)}</q>` : 'written'}</li>`).join('') + '</ol>' : '';
+}
+
+function _tradeFormText() { return [...document.querySelectorAll('#tradeModal textarea, #tradeModal select, #tradeModal input:not([type=file])')].map(x => x.value).join('\n') + currentTradeEntry.shots.length; }
 function closeTradeModal() {
-  document.getElementById('tradeModal').style.display = 'none';
+  if (currentTradeEntry && _tradeFormText() !== currentTradeEntry.saved && !confirm('Close without saving what you wrote?')) return;
+  closeModal('tradeModal');   // the observer below clears the state
+}
+new MutationObserver(() => {
+  if (!document.getElementById('tradeModal').hidden) return;
   document.removeEventListener('paste', handleTradePaste);
   currentTradeEntry = null;
-}
+}).observe(document.getElementById('tradeModal'), { attributes: true, attributeFilter: ['hidden'] });
 
-function saveTradeNote() {
-  if (!currentTradeEntry) return;
-  const { closeEntry, openEntry } = currentTradeEntry;
-  const target = closeEntry || openEntry;
-  if (!target) { addLog('No journal entry found for this trade', 'warn'); return; }
-
-  target.notes = document.getElementById('tradeNotes').value;
-  const tStratEl  = document.getElementById('tradeStrategy');
-  const tCustomEl = document.getElementById('tradeStrategyCustom');
-  target.strategy   = tStratEl.value === 'Other' ? tCustomEl.value : tStratEl.value;
-  target.updatedAt  = new Date().toISOString();
-
+function saveTradeNote(ev) {
+  ev.preventDefault();
+  if (!currentTradeEntry) return false;
+  const { row: { t, r }, shots } = currentTradeEntry, val = id => document.getElementById(id).value;
+  const number = k => (val('tj_' + k) === '' ? null : Number(val('tj_' + k)));
+  if (number('target') < 0 || number('maxLoss') < 0) { toast('Enter the target and maximum loss as positive amounts.', 'warn'); return false; }
+  const pick = fields => Object.fromEntries(Object.keys(fields).map(k => [k, JOURNAL_NUMBERS.includes(k) ? number(k) : val('tj_' + k)]));
+  const review = t.open ? null : trCloseEntry(t, true), plan = r.plan || review, main = review || plan;
+  if (!plan) { toast('This position has no order to attach a journal entry to.', 'warn'); return false; }
+  const at = new Date().toISOString();
+  journalSet(plan, pick(PLAN_FIELDS), at);
+  if (review) journalSet(review, pick(REVIEW_FIELDS), at);
+  const chosen = val('tradeStrategy') === 'Other' ? val('tradeStrategyCustom') : val('tradeStrategy');
+  journalSet(main, { notes: val('tradeNotes'), screenshots: shots, strategy: chosen }, at);
   saveDB(db);
-  addLog('Trade notes saved', 'success');
-  closeTradeModal();
-  renderJournal();
+  toast('Trade saved.', 'ok', 1800);
+  closeModal('tradeModal');
+  VIEW_RENDER[currentView]();   // the window opens from the journal and from Journal Report
+  return false;
 }
 
 function handleTradeStrategyChange() {
-  const el = document.getElementById('tradeStrategy');
   const custom = document.getElementById('tradeStrategyCustom');
-  custom.style.display = el.value === 'Other' ? 'block' : 'none';
-  if (el.value === 'Other') custom.focus();
+  custom.hidden = document.getElementById('tradeStrategy').value !== 'Other';
+  if (!custom.hidden) custom.focus();
 }
 
 function handleTradePaste(event) {
@@ -499,45 +459,34 @@ function handleTradeImageUpload(event) {
 }
 
 function _addTradeScreenshots(files) {
-  if (!currentTradeEntry) return;
-  const target = currentTradeEntry.closeEntry || currentTradeEntry.openEntry;
-  if (!target) return;
+  const target = currentTradeEntry;
   for (const file of files) {
-    if (!file || !String(file.type||'').startsWith('image/')) continue;
+    if (!target || !file || !String(file.type||'').startsWith('image/')) continue;
     const reader = new FileReader();
-    reader.onload = e => {
-      if (!target.screenshots) target.screenshots = [];
-      target.screenshots.push(e.target.result);
-      _renderTradeScreenshots();
-    };
+    reader.onload = e => { target.shots.push(e.target.result); if (target === currentTradeEntry) _renderTradeScreenshots(); };
     reader.readAsDataURL(file);
   }
 }
 
 function _renderTradeScreenshots() {
-  if (!currentTradeEntry) return;
-  const target = currentTradeEntry.closeEntry || currentTradeEntry.openEntry;
-  const preview = document.getElementById('tradeImagePreview');
-  if (!preview) return;
-  const shots = target?.screenshots || [];
-  preview.innerHTML = shots.map((img, idx) => `
-    <div style="position:relative;width:80px;height:80px;">
-      <img src="${safeImgSrc(img)}" alt="Screenshot" style="width:100%;height:100%;object-fit:cover;border-radius:4px;border:1px solid var(--border);">
-      <button onclick="removeTradeScreenshot(${idx})" style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;border:none;cursor:pointer;font-size:12px;">×</button>
-    </div>`).join('');
+  const { row: { t, r }, shots } = currentTradeEntry, view = (src, label) =>
+    `<button type="button" class="jr-shot-view" onclick="jrOpenScreenshot(this.firstChild.src)" aria-label="Enlarge ${label}"><img src="${safeImgSrc(src)}" alt=""></button>`;
+  const planned = t.open || r.plan === r.review ? [] : r.plan?.screenshots || [];
+  document.getElementById('tradeImagePreview').innerHTML = shots.map((img, i) => `<div class="jr-shot">${view(img, `screenshot ${i + 1}`)}
+      <button type="button" class="jr-shot-x" onclick="removeTradeScreenshot(${i})" aria-label="Remove screenshot ${i + 1}">×</button></div>`).join('')
+    + planned.map((img, i) => `<div class="jr-shot">${view(img, `opening-order screenshot ${i + 1}`)}</div>`).join('');
 }
 
-function removeTradeScreenshot(idx) {
-  if (!currentTradeEntry) return;
-  const target = currentTradeEntry.closeEntry || currentTradeEntry.openEntry;
-  if (target?.screenshots) { target.screenshots.splice(idx, 1); _renderTradeScreenshots(); }
-}
+function removeTradeScreenshot(i) { currentTradeEntry.shots.splice(i, 1); _renderTradeScreenshots(); }
 
 function openJournalEntry(entryId) {
   currentJournalEntry = db.journalEntries.find(e => e.id === entryId);
   if (!currentJournalEntry) return;
 
-  document.getElementById('journalNotes').value = currentJournalEntry.notes || '';
+  const note = noteParts(currentJournalEntry);
+  document.getElementById('journalNotes').value = note.own;
+  document.getElementById('journalAutoNote').textContent = note.auto ? 'Written by the app: ' + note.auto.replace('Auto-note: ', '') : '';
+  journalShotDraft = [...(currentJournalEntry.screenshots || [])];
   const strategySelect = document.getElementById('journalStrategy');
   const customInput = document.getElementById('journalStrategyCustom');
 
@@ -813,7 +762,7 @@ function _applyJournalLegs() {
     const gid = entry.legGroupId || ('legs_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     for (const e of members) {
       e.legGroupId = gid;
-      if (entry.strategy) e.strategy = entry.strategy;
+      if (entry.strategy) journalSet(e, { strategy: entry.strategy }, entry.updatedAt);
       e.updatedAt = entry.updatedAt;
     }
   } else {
@@ -855,7 +804,7 @@ function updateJournalSummary() {
 function renderJournalScreenshots() {
   if (!currentJournalEntry) return;
   const preview = document.getElementById('journalImagePreview');
-  const screenshots = currentJournalEntry.screenshots || [];
+  const screenshots = journalShotDraft;
 
   if (screenshots.length === 0) {
     preview.innerHTML = '';
@@ -885,8 +834,7 @@ function addJournalScreenshotsFromFiles(files) {
     if (!file || !String(file.type || '').startsWith('image/')) continue;
     const reader = new FileReader();
     reader.onload = (e) => {
-      if (!currentJournalEntry.screenshots) currentJournalEntry.screenshots = [];
-      currentJournalEntry.screenshots.push(e.target.result);
+      journalShotDraft.push(e.target.result);
       renderJournalScreenshots();
     };
     reader.readAsDataURL(file);
@@ -907,25 +855,15 @@ function handleJournalPaste(event) {
 }
 
 function removeJournalScreenshot(idx) {
-  if (currentJournalEntry && currentJournalEntry.screenshots) {
-    currentJournalEntry.screenshots.splice(idx, 1);
-    renderJournalScreenshots();
-  }
+  journalShotDraft.splice(idx, 1);
+  renderJournalScreenshots();
 }
 
 function saveJournalEntry() {
   if (!currentJournalEntry) return;
-  currentJournalEntry.notes = document.getElementById('journalNotes').value;
-
-  const strategySelect = document.getElementById('journalStrategy');
-  const customInput = document.getElementById('journalStrategyCustom');
-  if (strategySelect.value === 'Other') {
-    currentJournalEntry.strategy = customInput.value || '';
-  } else {
-    currentJournalEntry.strategy = strategySelect.value || '';
-  }
-
-  currentJournalEntry.updatedAt = new Date().toISOString();
+  const picked = document.getElementById('journalStrategy').value;
+  const strategy = picked === 'Other' ? document.getElementById('journalStrategyCustom').value : picked;
+  journalSet(currentJournalEntry, { notes: document.getElementById('journalNotes').value, strategy, screenshots: journalShotDraft });
   _applyJournalLegs();
   saveDB(db);
   addLog('Journal entry saved', 'success');
@@ -955,7 +893,7 @@ async function fetchAndRenderPriceChart() {
     renderPriceChart(prices, tradeDate, currentJournalEntry.price);
   } catch (error) {
     const container = document.getElementById('journalChartContainer');
-    container.innerHTML = `<div style="color:var(--red);text-align:center;padding:20px;">Error loading price chart: ${error.message}</div>`;
+    container.innerHTML = `<div style="color:var(--red);text-align:center;padding:20px;">Error loading price chart: ${esc(error.message)}</div>`;
   }
 }
 
@@ -1043,206 +981,9 @@ function renderPriceChart(prices, tradeDate, tradePrice) {
   container.innerHTML = svg;
 }
 
-
-// ════════════════════════════════════════════════════════
-// JOURNAL REPORT - IRS AUDIT DOCUMENTATION
-// ════════════════════════════════════════════════════════
-function renderJournalReport() {
-  const dateStart = document.getElementById('jrDateStart')?.value || '';
-  const dateEnd = document.getElementById('jrDateEnd')?.value || '';
-
-  let filtered = db.journalEntries.filter(e => {
-    const date = e.date || e.createdAt;
-    if (dateStart && date < dateStart) return false;
-    if (dateEnd && date > dateEnd) return false;
-    return true;
-  });
-
-  if (filtered.length === 0) {
-    document.getElementById('journalReportContainer').innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px;">No journal entries in this date range.</div>';
-    return;
-  }
-
-  // Calculate metrics
-  const byStrategy = {};
-  const byTicker = {};
-  const byAction = {};
-  let totalNotes = 0;
-  let withStrategy = 0;
-  let withScreenshots = 0;
-
-  for (const entry of filtered) {
-    const strategy = entry.strategy || 'Unassigned';
-    const ticker = entry.underlying || entry.symbol;
-    const action = entry.action;
-
-    if (!byStrategy[strategy]) byStrategy[strategy] = { count: 0, entries: [] };
-    if (!byTicker[ticker]) byTicker[ticker] = { count: 0, entries: [] };
-    if (!byAction[action]) byAction[action] = { count: 0 };
-
-    byStrategy[strategy].count++;
-    byStrategy[strategy].entries.push(entry);
-    byTicker[ticker].count++;
-    byTicker[ticker].entries.push(entry);
-    byAction[action].count++;
-
-    if (entry.notes) totalNotes++;
-    if (entry.strategy) withStrategy++;
-    if (entry.screenshots && entry.screenshots.length > 0) withScreenshots++;
-  }
-
-  let html = '';
-
-  // KPIs
-  html += `<div class="card" style="margin-bottom:16px;">
-    <div class="card-header"><span class="card-title">Documentation Overview</span></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;padding:20px;">
-      <div style="text-align:center;">
-        <div style="font-size:24px;color:var(--accent);font-weight:700;">${filtered.length}</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Total Trades</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:24px;color:var(--green);font-weight:700;">${withStrategy}</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;">With Strategy</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:24px;color:var(--accent);font-weight:700;">${totalNotes}</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;">With Notes</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:24px;color:var(--accent);font-weight:700;">${withScreenshots}</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;">With Evidence</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:24px;color:var(--amber);font-weight:700;">${Object.keys(byStrategy).length}</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Strategies Used</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:24px;color:var(--accent);font-weight:700;">${Object.keys(byTicker).length}</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;">Tickers</div>
-      </div>
-    </div>
-  </div>`;
-
-  // By Strategy
-  html += `<div class="card" style="margin-bottom:16px;">
-    <div class="card-header"><span class="card-title">Trades by Strategy</span></div>
-    <div class="tbl-wrap"><table style="width:100%;">
-      <thead><tr style="background:var(--bg2);">
-        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Strategy</th>
-        <th style="padding:12px;text-align:right;">Count</th>
-        <th style="padding:12px;text-align:right;">With Notes %</th>
-        <th style="padding:12px;text-align:right;">With Evidence %</th>
-      </tr></thead>
-      <tbody>`;
-
-  Object.keys(byStrategy).sort((a, b) => byStrategy[b].count - byStrategy[a].count).forEach(strategy => {
-    const data = byStrategy[strategy];
-    const notesCount = data.entries.filter(e => e.notes).length;
-    const screenshotCount = data.entries.filter(e => e.screenshots && e.screenshots.length > 0).length;
-    html += `<tr style="border-bottom:1px solid var(--border);">
-      <td style="padding:12px;"><strong>${esc(strategy)}</strong></td>
-      <td style="padding:12px;text-align:right;color:var(--accent);font-weight:700;">${data.count}</td>
-      <td style="padding:12px;text-align:right;color:var(--text1);">${((notesCount/data.count)*100).toFixed(0)}%</td>
-      <td style="padding:12px;text-align:right;color:var(--text1);">${((screenshotCount/data.count)*100).toFixed(0)}%</td>
-    </tr>`;
-  });
-
-  html += `</tbody></table></div></div>`;
-
-  // By Ticker
-  html += `<div class="card" style="margin-bottom:16px;">
-    <div class="card-header"><span class="card-title">Trades by Ticker</span></div>
-    <div class="tbl-wrap"><table style="width:100%;">
-      <thead><tr style="background:var(--bg2);">
-        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Ticker</th>
-        <th style="padding:12px;text-align:right;">Count</th>
-        <th style="padding:12px;text-align:right;">Documented %</th>
-      </tr></thead>
-      <tbody>`;
-
-  Object.keys(byTicker).sort((a, b) => byTicker[b].count - byTicker[a].count).forEach(ticker => {
-    const data = byTicker[ticker];
-    const documented = data.entries.filter(e => e.strategy || e.notes).length;
-    html += `<tr style="border-bottom:1px solid var(--border);">
-      <td style="padding:12px;"><strong>${ticker}</strong></td>
-      <td style="padding:12px;text-align:right;color:var(--accent);font-weight:700;">${data.count}</td>
-      <td style="padding:12px;text-align:right;color:var(--text1);">${((documented/data.count)*100).toFixed(0)}%</td>
-    </tr>`;
-  });
-
-  html += `</tbody></table></div></div>`;
-
-  // By Action Type
-  html += `<div class="card" style="margin-bottom:16px;">
-    <div class="card-header"><span class="card-title">Trades by Action Type</span></div>
-    <div class="tbl-wrap"><table style="width:100%;">
-      <thead><tr style="background:var(--bg2);">
-        <th style="padding:12px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Action</th>
-        <th style="padding:12px;text-align:right;">Count</th>
-        <th style="padding:12px;text-align:right;">% of Total</th>
-      </tr></thead>
-      <tbody>`;
-
-  Object.keys(byAction).sort((a, b) => byAction[b].count - byAction[a].count).forEach(action => {
-    const count = byAction[action].count;
-    html += `<tr style="border-bottom:1px solid var(--border);">
-      <td style="padding:12px;"><strong>${esc(action)}</strong></td>
-      <td style="padding:12px;text-align:right;color:var(--accent);font-weight:700;">${count}</td>
-      <td style="padding:12px;text-align:right;color:var(--text1);">${((count/filtered.length)*100).toFixed(1)}%</td>
-    </tr>`;
-  });
-
-  html += `</tbody></table></div></div>`;
-
-  // Recent Trades with Documentation
-  html += `<div class="card">
-    <div class="card-header"><span class="card-title">Recent Trade Documentation Timeline</span></div>
-    <div class="tbl-wrap"><table style="width:100%;font-size:12px;">
-      <thead><tr style="background:var(--bg2);">
-        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);width:80px;">Date</th>
-        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Ticker</th>
-        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Strategy</th>
-        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Action</th>
-        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Notes</th>
-        <th style="padding:10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);">Evidence</th>
-      </tr></thead>
-      <tbody>`;
-
-  filtered.sort((a, b) => (b.date || b.createdAt).localeCompare(a.date || a.createdAt)).slice(0, 50).forEach(entry => {
-    const ticker = entry.underlying || entry.symbol;
-    const strategy = entry.strategy || '—';
-    const hasNotes = entry.notes ? '✓' : '—';
-    const notePreview = entry.notes ? entry.notes.substring(0, 40) + (entry.notes.length > 40 ? '...' : '') : '';
-    html += `<tr style="border-bottom:1px solid var(--border);">
-      <td style="padding:10px;color:var(--text1);">${entry.date}</td>
-      <td style="padding:10px;color:var(--accent);font-weight:700;">${esc(ticker)}</td>
-      <td style="padding:10px;color:var(--text1);">${esc(strategy)}</td>
-      <td style="padding:10px;color:var(--text1);font-size:11px;">${esc(entry.action)}</td>
-      <td style="padding:10px;color:var(--text2);font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">${esc(notePreview) || '—'}</td>
-      <td style="padding:10px;">${_jrThumbsHtml(entry)}</td>
-    </tr>`;
-  });
-
-  html += `</tbody></table></div></div>`;
-
-  document.getElementById('journalReportContainer').innerHTML = html;
-}
-
-function _jrThumbsHtml(entry) {
-  const shots = entry.screenshots || [];
-  if (!shots.length) return '<span style="color:var(--text2);">—</span>';
-  const id = String(entry.id).replace(/'/g, "\\'");
-  return '<div style="display:flex;gap:4px;flex-wrap:wrap;">' + shots.map((img, idx) =>
-    `<img src="${safeImgSrc(img)}" alt="Screenshot ${idx + 1}" onclick="jrOpenScreenshot(${jsq(id)}, ${idx})" title="Click to enlarge" style="width:48px;height:36px;object-fit:cover;border-radius:3px;border:1px solid var(--border);cursor:zoom-in;">`
-  ).join('') + '</div>';
-}
-
 // Full-size viewer. An overlay instead of window.open — browsers block
 // top-level navigation to data: URLs, which is how screenshots are stored.
-function jrOpenScreenshot(entryId, idx) {
-  const entry = db.journalEntries.find(e => e.id === entryId);
-  const src = entry?.screenshots?.[idx];
+function jrOpenScreenshot(src) {
   if (!src) return;
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:10000;cursor:zoom-out;padding:16px;';
@@ -1250,84 +991,11 @@ function jrOpenScreenshot(entryId, idx) {
   img.src = src;
   img.style.cssText = 'max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,0.5);';
   overlay.appendChild(img);
-  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = ev => { if (ev.key === 'Escape') close(); };
+  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = ev => { if (ev.key === 'Escape') { ev.stopImmediatePropagation(); close(); } };   // keep the window underneath open
   overlay.addEventListener('click', close);
-  document.addEventListener('keydown', onKey);
+  document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
-}
-
-// CSV for CPA / tax software: one flat table (single header row, one row per
-// entry, no section titles or blank lines), RFC 4180 quoting, CRLF line endings,
-// UTF-8 BOM so Excel opens it correctly, MM/DD/YYYY dates, plain numbers (no $ or
-// %), and formula-injection guarding on text cells.
-function _jrCsvCell(v) {
-  if (v === null || v === undefined) return '';
-  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
-  let s = String(v).replace(/\r\n|\r|\n/g, ' ').replace(/\t/g, ' ').trim();
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
-  return '"' + s.replace(/"/g, '""') + '"';
-}
-
-function _jrCsvDate(iso) {
-  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[2]}/${m[3]}/${m[1]}` : (iso || '');
-}
-
-function jrExportCSV() {
-  const dateStart = document.getElementById('jrDateStart')?.value || '';
-  const dateEnd = document.getElementById('jrDateEnd')?.value || '';
-
-  const filtered = db.journalEntries.filter(e => {
-    const date = e.date || e.createdAt;
-    if (dateStart && date < dateStart) return false;
-    if (dateEnd && date > dateEnd) return false;
-    return true;
-  }).sort((a, b) => (a.date || a.createdAt || '').localeCompare(b.date || b.createdAt || ''));
-
-  const txnById = new Map((db.transactions || []).map(t => [t.id, t]));
-
-  const header = ['Date', 'Symbol', 'Underlying', 'Description', 'Instrument', 'Action',
-    'Quantity', 'Price', 'Fees', 'Amount', 'Option Type', 'Strike', 'Expiration',
-    'Strategy', 'Paired Legs', 'Leg Group', 'Notes', 'Screenshots', 'Transaction ID'];
-  const rows = [header.map(_jrCsvCell).join(',')];
-
-  for (const e of filtered) {
-    const t = txnById.get(e.transactionId) || {};
-    rows.push([
-      _jrCsvDate(e.date || e.createdAt),
-      e.symbol || t.symbol || '',
-      e.underlying || t.underlying || '',
-      t.description || '',
-      e.instrument || t.instrument || '',
-      e.action || '',
-      e.quantity ?? t.quantity ?? null,
-      e.price ?? t.price ?? null,
-      t.fees ?? null,
-      t.amount ?? null,
-      t.optionType || '',
-      e.strike ?? t.strike ?? null,
-      _jrCsvDate(e.expiry || t.expiry),
-      e.strategy || '',
-      _legGroupMembers(e).filter(l => l !== e).map(_legLabel).join('; '),
-      e.legGroupId || '',
-      e.notes || '',
-      (e.screenshots || []).length,
-      e.transactionId || e.id || '',
-    ].map(_jrCsvCell).join(','));
-  }
-
-  const csv = '\uFEFF' + rows.join('\r\n') + '\r\n';
-  const filename = `TGCapital_Journal_${dateStart || 'all'}_to_${dateEnd || 'all'}.csv`;
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ════════════════════════════════════════════════════════
@@ -1335,14 +1003,14 @@ function jrExportCSV() {
 // ════════════════════════════════════════════════════════
 
 async function _fetchTradeChart(symbol, openDate, openPrice, closeDate, closePrice) {
-  const container = document.getElementById('tradeChartContainer');
-  if (!container) return;
+  const container = document.getElementById('tradeChartContainer'), asked = currentTradeEntry;
   container.innerHTML = '<div style="color:var(--text2);text-align:center;padding:20px;font-size:12px;">Loading chart…</div>';
   try {
     const prices = await fetchHistoricalPrices(symbol, openDate, closeDate);
+    if (asked !== currentTradeEntry) return;   // another trade was opened meanwhile
     _renderTradeChart(container, prices, openDate, openPrice, closeDate, closePrice);
   } catch (err) {
-    container.innerHTML = `<div style="color:var(--red);text-align:center;padding:20px;font-size:12px;">Chart unavailable: ${err.message}</div>`;
+    container.innerHTML = `<div style="color:var(--red);text-align:center;padding:20px;font-size:12px;">Chart unavailable: ${esc(err.message)}</div>`;
   }
 }
 
@@ -1382,7 +1050,7 @@ function _renderTradeChart(container, prices, openDate, openPrice, closeDate, cl
   }
 
   const closeIdx = prices.findIndex(p => p.date === closeDate);
-  const pnl = currentTradeEntry?.trade?.netPnl || 0;
+  const pnl = currentTradeEntry?.row.t.netPnl || 0;
   if (closeIdx >= 0) {
     const closeY = closePrice ? py(closePrice) : py(prices[closeIdx].close);
     const exitColor = pnl >= 0 ? 'var(--green)' : 'var(--red)';
