@@ -221,6 +221,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--c-accent); outli
 @media (max-width: 859px) { .jr-grid { grid-template-columns: minmax(0, 1fr); } .jr-read { display: contents; } #tradeFacts { order: -1; } }
 @media (max-width: 639px) { .jr-day { grid-template-columns: 1fr 1fr; } .jr-day-notes, .jr-day .btn { grid-column: 1 / -1; } }
 
+/* ── Journal report ── */
+.jr-card { margin-bottom: 16px; }
+.jr-foot { padding: 10px 18px; }
+#journalReportContainer .jr-text { min-width: 220px; }
+
 /* ── CPA package: a document, not a dashboard ── */
 .cpa { max-width: 1040px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: 36px 40px; }
 .cpa h1 { font-size: 28px; font-weight: 650; }
@@ -240,9 +245,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--c-accent); outli
 .cpa-shots img { max-width: 100%; max-height: 260px; border: 1px solid var(--c-border-hi); }
 @media (max-width: 639px) { .cpa { padding: 20px 16px; } .cpa-entry dl > div { grid-template-columns: 1fr; gap: 0; } }
 @media print {
-  body[data-view="journal-report"] #view-reports, .cpa-bar { display: none !important; }
+  body[data-view="journal-report"] #view-reports, body[data-view="cpa"] #view-reports, .no-print { display: none !important; }
   .cpa { border: 0; padding: 0; max-width: none; background: none; }
-  .cpa, .cpa * { color: #000 !important; background: none !important; }
+  .cpa, .cpa *, #view-journal-report, #view-journal-report * { color: #000 !important; background: none !important; }
+  #view-journal-report .tbl-wrap { overflow: visible; } #view-journal-report th { position: static; } #view-journal-report tr { break-inside: avoid; }
   .cpa h1 { font-size: 20pt; } .cpa h2 { font-size: 13pt; margin-top: 20pt; break-after: avoid; } .cpa h3 { break-after: avoid; }
   .cpa p, .cpa td, .cpa th, .cpa dl > div { font-size: 8.5pt !important; }
   .cpa td, .cpa th { padding: 3pt 5pt !important; border-bottom: .5pt solid #bbb; position: static !important; }

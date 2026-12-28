@@ -432,7 +432,7 @@ function saveTradeNote(ev) {
   saveDB(db);
   toast('Trade saved.', 'ok', 1800);
   closeModal('tradeModal');
-  renderJournal();
+  VIEW_RENDER[currentView]();   // the window opens from the journal and from Journal Report
   return false;
 }
 

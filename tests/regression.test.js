@@ -11,7 +11,7 @@ function app() {
   };
   c.window = c;
   vm.createContext(c);
-  for (const f of ['util', 'journal-record', 'storage', 'parsing', 'engine', 'analytics', 'stats', 'table', 'date-presets', 'views/journal'])
+  for (const f of ['util', 'journal-record', 'storage', 'parsing', 'engine', 'analytics', 'stats', 'table', 'date-presets', 'views/journal', 'views/journal-report'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), c, { filename: f + '.js' });
   vm.runInContext("var dashboardInstruments = 'all'", c);
   c.run = src => vm.runInContext(src, c);
@@ -38,6 +38,15 @@ const tests = {
     assert.equal(rec().planned, true);
     assert.equal(c.run("writtenWhen(o, 'reason', '2026-01-05', '2026-01-16').late"), false);
     assert.equal(c.run("writtenWhen(o, 'exitPlan', '2026-01-05', '2026-01-16').text"), 'written after the trade closed');
+  },
+  'journal report counts trades, not orders, and only what the trader wrote'() {
+    const c = app();
+    c.imp([row('01/05/2026', 'Sell to Open', PUT, 1, 1, 100), row('01/16/2026', 'Expired', PUT, 1, '', ''), row('01/06/2026', 'Buy to Open', CALL, 1, 2, -200), row('01/16/2026', 'Expired', CALL, 1, '', '')]);
+    c.run("for (const e of db.journalEntries) if (e.action === 'Expired') e.notes = _autoNoteForOutcome(e, buildPositions().closedTrades)");
+    const g = () => c.run("journalGroups(_jtRows().filter(x => !x.t.open), () => 'all')[0]");
+    assert.deepEqual([g().n, g().wins, g().net, g().reviewed], [2, 1, -100, 0]);
+    c.run("journalSet(db.journalEntries.find(e => e.action === 'Expired'), { lesson: 'Smaller size' })");
+    assert.equal(g().reviewed, 1);
   },
   'journal edits made on two devices are both kept'() {
     const c = app(), m = (a, b) => { c._a = a; c._b = b; return JSON.parse(c.run('JSON.stringify(mergeJournalEntry(_a, _b))')); };

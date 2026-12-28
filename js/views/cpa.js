@@ -22,8 +22,8 @@ function cpaDescribe(t, qty) {
 const CPA_TERM = { ST: 'Short', LT: 'Long', 1256: 'Sec. 1256' };
 
 function renderCpaPackage() {
-  if (!_cpaStarted) { _cpaStarted = true; const y = todayISO().slice(0, 4); setPeriod('jrDate', `${y}-01-01`, `${y}-12-31`); }
-  const d = _cpa = cpaPackage(document.getElementById('jrDateStart').value, document.getElementById('jrDateEnd').value);
+  if (!_cpaStarted) { _cpaStarted = true; const y = todayISO().slice(0, 4); setPeriod('cpaDate', `${y}-01-01`, `${y}-12-31`); }
+  const d = _cpa = cpaPackage(document.getElementById('cpaDateStart').value, document.getElementById('cpaDateEnd').value);
   const box = document.getElementById('cpaPackage'), year = cpaYear();
   if (!d.trades.length && !d.unmatched.length && !d.days.length) { box.innerHTML = '<p>No closed trades in this period. Choose another tax year.</p>'; return; }
   // Name and account carry over from the latest year that has them.

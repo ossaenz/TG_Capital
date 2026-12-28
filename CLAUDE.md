@@ -64,7 +64,7 @@ call after any mutation to `db`.
 - `js/date-presets.js` — the single Period menu built for every `<x>DateStart/End` or `<x>DateFrom/To` input pair. Views read
   the inputs; code that sets a range calls `setPeriod('<x>Date', start, end)`. Do not add year menus or quick-range buttons.
 - When releasing, change `?v=` on the css/js links in `index.html` so browsers drop their saved copies.
-- `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, CPA package, wash sales, advanced wash sales,
+- `js/views/*.js` — one file per tab (dashboard, positions, trades, journal, journal report, CPA package, wash sales, advanced wash sales,
   reports, audit, import). Each exposes a `render<View>()` called from `main.js`.
 
 ## Architecture — local companion (`local/`)
