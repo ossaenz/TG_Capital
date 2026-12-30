@@ -419,6 +419,21 @@ new MutationObserver(() => {
   currentTradeEntry = null;
 }).observe(document.getElementById('tradeModal'), { attributes: true, attributeFilter: ['hidden'] });
 
+/** The journal entry on an open trade's first opening order, created if missing so a plan can be written before any exists. */
+function _openEntry(t) {
+  const id = t.lots?.[0]?.txnId, txn = id && db.transactions.find(x => x.id === id);
+  if (!txn) return null;
+  let e = db.journalEntries.find(x => x.transactionId === id);
+  if (!e) {
+    const now = new Date().toISOString();
+    e = { id: 'journal_' + id, transactionId: id, date: txn.date, symbol: txn.symbol, action: txn.action,
+      quantity: txn.quantity, price: txn.price, underlying: txn.underlying, strike: txn.strike, expiry: txn.expiry, instrument: txn.instrument,
+      strategy: '', notes: '', screenshots: [], createdAt: now, updatedAt: now };
+    db.journalEntries.push(e);
+  }
+  return e;
+}
+
 function saveTradeNote(ev) {
   ev.preventDefault();
   if (!currentTradeEntry) return false;
@@ -426,7 +441,7 @@ function saveTradeNote(ev) {
   const number = k => (val('tj_' + k) === '' ? null : Number(val('tj_' + k)));
   if (number('target') < 0 || number('maxLoss') < 0) { toast('Enter the target and maximum loss as positive amounts.', 'warn'); return false; }
   const pick = fields => Object.fromEntries(Object.keys(fields).map(k => [k, JOURNAL_NUMBERS.includes(k) ? number(k) : val('tj_' + k)]));
-  const review = t.open ? null : trCloseEntry(t, true), plan = r.plan || review, main = review || plan;
+  const review = t.open ? null : trCloseEntry(t, true), plan = r.plan || review || _openEntry(t), main = review || plan;
   if (!plan) { toast('This position has no order to attach a journal entry to.', 'warn'); return false; }
   const at = new Date().toISOString();
   journalSet(plan, pick(PLAN_FIELDS), at);
